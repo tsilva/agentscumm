@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "0.4.2",
-  "fingerprint": "b1a9d61a9da1be1209cbfc0fbf54cb819ec58467ce0a2672cf2d5eb2e64a2956",
-  "base_commit": "7f90bc4111c904b407cfaff64b4a57e787beac0f",
-  "base_version": "0.4.1",
+  "version": "0.4.3",
+  "fingerprint": "7b0bcfa92c9152fa5d9c5114f692b42de814030470825af58ff029b53fc2a195",
+  "base_commit": "bd1511fad5c2000fb2df7007cf1f968b8137a07e",
+  "base_version": "0.4.2",
   "level": 0
 }
