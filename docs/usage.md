@@ -14,6 +14,17 @@ codex mcp add agentscumm -- node "$PWD/src/index.js" --no-viewer
 
 `node src/index.js` launches the mandatory ScummBench MCP gateway. The globally installed editable `scummbench` command is required. Its internal AgentSCUMM backend is not a supported direct entry point. Its stdout is reserved for MCP protocol messages. It does not launch a game until a client calls `session` with `operation: "start"`.
 
+New ScummBench connections include a supervisor that keeps MCP connected while
+reloading the gateway and ScummWEB backbone. Use `mcp_runtime` with
+`operation: "reload"` after committing changes and closing the saved game session.
+The profile and saves remain available. Verify the new startup commits through
+`status`, then Continue with the same `run_id` and load the saved slot. Active games,
+pending requests and dirty source block reload. Failed actions are never replayed.
+Old connections need one host refresh to adopt the supervisor; incompatible tool
+schemas or changes to the supervisor itself still need host reconnection. See
+[runtime updates](../../scummbench/docs/development.md#updating-a-connected-mcp-runtime)
+for recovery and scope limits.
+
 ### Query native game state
 
 Start the MCP server with `node src/index.js --telemetry` and point `--base-url`
