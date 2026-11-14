@@ -11,15 +11,21 @@ codex mcp add agentscumm -- node "$PWD/src/index.js"
 
 Codex starts the server and discovers its tools. Use the configured `agentscumm` tools to call `status`, `session`, `observe` and `act`. Set `tool_timeout_sec = 60` or higher on the AgentSCUMM MCP entry if the host's timeout would end an action before its reply.
 
+Ordinary play selects `https://scummweb.tsilva.eu` and a separate pinned local
+driver installation. See [production runtime and source pins](production-runtime.md)
+for registration, directory selection and deployment provenance. A dirty unused
+ScummWEB development checkout does not block play. ScummBench's public website
+does not supply a hosted gameplay gateway.
+
 ## User-approved restart
 
-If the gateway or backbone reports a stale commit or dirty startup revision, show the mismatch and ask whether to restart this MCP connection and continue. Wait: yes authorizes the restart and continuation; no stops the run. Reuse approval already given for that same mismatch. Before a restart, require clean committed AgentSCUMM, ScummBench and ScummWEB checkouts. Committing files does not refresh processes already running.
+If the selected gateway or driver reports a stale commit or dirty startup revision, show the mismatch and ask whether to restart this MCP connection and continue. Wait: yes authorizes the restart and continuation; no stops the run. Reuse approval already given for that same mismatch. Before a restart, require clean committed AgentSCUMM and the actual selected ScummBench and ScummWEB installations. Committing files does not refresh processes already running.
 
 After approval:
 
 1. Identify the selected connection using `status.instanceId`, `serverPid`, `dataDir` and the local parent/child process relationship. Resolve the gateway process as well as its backbone; restarting only the backend leaves an older gateway loaded. Verify process identity again immediately before a targeted termination, since PIDs can be reused. Do not stop another instance or profile.
 2. Save any active progress through MCP and record its run ID, slot and profile. Preserve the existing launcher, arguments, configuration, data directory and saves.
-3. Use Codex's supported MCP reload/reconnect control when available. If stopping the identified connection's processes is necessary, the user's yes authorizes that targeted termination. Let the host relaunch its configured AgentSCUMM launcher (`src/index.js` → ScummBench → ScummWEB). Do not use `pkill`, `killall`, a direct backbone, a detached replacement, or a separate shell MCP client for gameplay. Termination alone does not establish that the host will reconnect.
+3. For unchanged installations, prefer the exposed `mcp_runtime(operation="reload")` while idle. Save and close an active session first, preserving its run ID for Continue. A different driver path requires supported host reconfiguration/reconnection, preserving the other settings. If stopping the identified connection's processes is necessary, the user's yes authorizes that targeted termination. Let the host relaunch its configured AgentSCUMM launcher (`src/index.js` → ScummBench → ScummWEB). Do not use `pkill`, `killall`, a direct backbone, a detached replacement, or a separate shell MCP client for gameplay. Termination alone does not establish that the host will reconnect.
 4. Call `status` through the replacement built-in connection. Require ScummBench mediation and clean startup commits matching both the ScummBench and ScummWEB checkouts; keep AgentSCUMM's clean baseline separate. Record the verified provenance and continue the requested playthrough automatically.
 
 If no supported host relaunch path is available, report the missing capability and leave the run resumable. Do not terminate a working connection merely to discover whether it might auto-reconnect. Do not claim successful relaunch without a status response from the replacement connection.

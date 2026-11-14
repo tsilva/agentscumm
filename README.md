@@ -36,7 +36,7 @@ Open a new Codex chat in this repository with the MCP enabled, then ask:
 $agentscumm_play-game Flight of the Amazon Queen
 ```
 
-Commit all checkout changes before starting or resuming play. The skill stops on staged, unstaged, or untracked changes; once the checkout is clean, it immediately creates the working run folder with the verified commit recorded in `run.json`.
+Commit all AgentSCUMM changes before starting or resuming play. The skill records that clean baseline in `run.json`. Games use the current [ScummWEB Production deployment](https://scummweb.tsilva.eu); the local driver can use a separate clean installation pinned to a commit, so unused ScummWEB development changes need no commit. ScummBench's executing gateway still requires a clean committed installation. See [production setup and provenance](.agents/skills/agentscumm_play-game/references/production-runtime.md).
 
 Before gameplay, the skill synchronizes the current branch and verifies that the MCP loaded the clean ScummWEB backbone revision, recorded separately from the AgentSCUMM baseline. Codex connects through its built-in MCP client to ScummBench's gateway. Require `status.scummbench.mediated: true` before gameplay. Reload a stale connection in Codex and verify the server revision before playing. See [usage and controls](docs/usage.md#play-game-skill).
 
