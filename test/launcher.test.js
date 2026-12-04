@@ -28,4 +28,8 @@ test('public launcher consumes ScummBench without passing an AgentSCUMM backend'
     { cwd: root, env: { PATH: directory }, encoding: 'utf8', timeout: 5000 });
   assert.equal(result.status, 0);
   assert.deepEqual(JSON.parse(result.stdout), ['mcp', '--', '--no-viewer', '--instance', 'fixture']);
+  const offline = spawnSync(process.execPath, ['src/index.js', '--no-wandb', '--no-viewer'],
+    { cwd: root, env: { PATH: directory }, encoding: 'utf8', timeout: 5000 });
+  assert.equal(offline.status, 0);
+  assert.deepEqual(JSON.parse(offline.stdout), ['mcp', '--no-wandb', '--', '--no-viewer']);
 });

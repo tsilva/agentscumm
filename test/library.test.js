@@ -27,7 +27,7 @@ test('the CLI bootstraps a new profile with game ZIPs from a directory tree', { 
   await assert.rejects(findGameZips(empty), /No game ZIPs found/);
 
   const { stdout } = await promisify(execFile)(process.execPath, [
-    'src/index.js', '--base-url', fixture.url, '--data-dir', profile, '--import-games', library, '--import-only',
+    'src/index.js', '--no-wandb', '--base-url', fixture.url, '--data-dir', profile, '--import-games', library, '--import-only',
   ], { timeout: 25000 });
   const result = JSON.parse(stdout);
   assert.equal(result.state, 'completed', result.error);
