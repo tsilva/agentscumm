@@ -55,10 +55,12 @@ jobs:
             'from scummbench.cli import main; main()' > "$RUNNER_TEMP/scummbench-bin/scummbench"
           chmod +x "$RUNNER_TEMP/scummbench-bin/scummbench"
           echo "$RUNNER_TEMP/scummbench-bin" >> "$GITHUB_PATH"
-      - name: Install headless test browsers
-        run: |
-          pnpm --dir agentscumm exec playwright install --with-deps --only-shell chromium
-          pnpm --dir scummweb/agent-backbone exec playwright-core install --only-shell chromium
+      - name: Install the AgentSCUMM headless test browser
+        working-directory: agentscumm
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+      - name: Install the ScummWEB headless test browser
+        working-directory: scummweb
+        run: pnpm --filter scummweb-agent-backbone exec playwright-core install --only-shell chromium
       - name: Check syntax, audit the lockfile and run tests
         working-directory: agentscumm
         run: |
