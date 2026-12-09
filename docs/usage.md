@@ -265,8 +265,8 @@ Codex launches the game, opens the spectator, and works toward its ending. It ke
 The skill is stored in `.agents/skills/agentscumm_play-game/` and is discoverable in this repository. To expose this repository-owned skill globally on another machine, link that folder into the host's skill directory:
 
 ```sh
-mkdir -p "$HOME/.codex/skills"
-ln -s "$PWD/.agents/skills/agentscumm_play-game" "$HOME/.codex/skills/agentscumm_play-game"
+mkdir -p "$HOME/.agents/skills"
+ln -s "$PWD/.agents/skills/agentscumm_play-game" "$HOME/.agents/skills/agentscumm_play-game"
 ```
 
 Before play, verify `status.scummbench.mediated: true`; missing ScummBench blocks gameplay. The skill requires a clean AgentSCUMM checkout synchronized with its upstream and defaults the browser game to `https://scummweb.tsilva.eu`. The local ScummWEB driver can use a separate clean installation pinned to a full commit; unused development changes need no commit. Compare the executing installation at `status.scummbench.backbone_directory` with `status.sourceRevision.commit_id`, requiring repository `scummweb` and a clean startup. The actual ScummBench gateway must also be clean and committed; its public results site has no hosted gameplay MCP. Keep local startup revisions separate from deployed runtime observations. See [production setup](../.agents/skills/agentscumm_play-game/references/production-runtime.md) and [Codex MCP recovery](../.agents/skills/agentscumm_play-game/references/codex-mcp.md).
