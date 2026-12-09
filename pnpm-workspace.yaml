@@ -2,5 +2,6 @@ packages: []
 minimumReleaseAge: 10080
 blockExoticSubdeps: true
 overrides:
-  "@hono/node-server": "2.1.6"
-  "hono": "4.13.16"
+  '@hono/node-server': 2.1.6
+  hono: 4.13.16
+  cross-spawn@7: 7.1.0

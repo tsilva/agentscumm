@@ -13,7 +13,7 @@ test('stdio MCP requires a fixed crop before launching and accepts crop-relative
   const client = new Client({ name: 'crop-required-test', version: '1.0' });
   t.after(async () => { await client.close(); await rm(dataDir, { recursive: true, force: true }); });
   await client.connect(new StdioClientTransport({ command: process.execPath,
-    args: ['src/index.js', '--no-viewer', '--data-dir', dataDir] }));
+    args: ['src/index.js', '--no-wandb', '--no-viewer', '--data-dir', dataDir] }));
   const call = (name, args = {}) => client.callTool({ name, arguments: args });
   const { games } = JSON.parse((await call('list_games')).content[0].text);
   assert.equal(games.find(game => game.slug === 'beneath-a-steel-sky').launchable, false);
@@ -37,7 +37,7 @@ test('opt-in telemetry queries unmapped games without leaking state into player 
   const client = new Client({ name: 'telemetry-test', version: '1.0' });
   t.after(async () => { await client.close(); await fixture.close(); await rm(dataDir, { recursive: true, force: true }); });
   await client.connect(new StdioClientTransport({ command: process.execPath,
-    args: ['src/index.js', '--no-viewer', '--telemetry', '--base-url', fixture.url, '--data-dir', dataDir] }));
+    args: ['src/index.js', '--no-wandb', '--no-viewer', '--telemetry', '--base-url', fixture.url, '--data-dir', dataDir] }));
   const tools = (await client.listTools()).tools;
   const tool = tools.find(tool => tool.name === 'telemetry');
   assert.equal(tool.annotations.readOnlyHint, true);
@@ -54,7 +54,7 @@ test('opt-in telemetry queries unmapped games without leaking state into player 
   assert.equal(status.sourceRevision.repository, 'scummweb');
   assert.equal(status.scummbench.mediated, true);
   assert.match(status.sourceRevision.mcp_version, /^\d+\.\d+\.\d+/);
-  assert.deepEqual(status.sourceRevision.mcp_tools, tools.map(tool => tool.name).sort());
+  assert.deepEqual(status.sourceRevision.mcp_tools, tools.map(tool => tool.name).filter(name => name !== 'mcp_runtime').sort());
   assert.doesNotMatch(JSON.stringify(status), /room_id|game_identity|sample_time_ms/);
   const metadata = await read('telemetry', { session_id });
   assert.deepEqual(metadata, { session_id, game: 'flight-of-the-amazon-queen', game_identity: { engine_id: 'fixture', game_id: 'unmapped' },
@@ -89,7 +89,7 @@ test('stdio MCP batches native pause, save, resume and load with input and scree
   const client = new Client({ name: 'native-actions-test', version: '1.0' });
   t.after(async () => { await client.close(); await fixture.close(); await rm(dataDir, { recursive: true, force: true }); });
   await client.connect(new StdioClientTransport({ command: process.execPath,
-    args: ['src/index.js', '--no-viewer', '--base-url', fixture.url, '--data-dir', dataDir] }));
+    args: ['src/index.js', '--no-wandb', '--no-viewer', '--base-url', fixture.url, '--data-dir', dataDir] }));
   const call = (name, args = {}) => client.callTool({ name, arguments: args });
   const read = async (name, args) => {
     const result = await call(name, args);
@@ -129,7 +129,7 @@ test('stdio MCP steps timing-only engines and rejects unsupported saves before i
   const client = new Client({ name: 'frame-actions-test', version: '1.0' });
   t.after(async () => { await client.close(); await fixture.close(); await rm(dataDir, { recursive: true, force: true }); });
   await client.connect(new StdioClientTransport({ command: process.execPath,
-    args: ['src/index.js', '--no-viewer', '--telemetry', '--base-url', fixture.url, '--data-dir', dataDir] }));
+    args: ['src/index.js', '--no-wandb', '--no-viewer', '--telemetry', '--base-url', fixture.url, '--data-dir', dataDir] }));
   const call = (name, args = {}) => client.callTool({ name, arguments: args });
   const read = result => JSON.parse(result.content[0].text);
   const { sessionId: session_id } = read(await call('session', { operation: 'start' }));
@@ -165,18 +165,18 @@ test('stdio MCP returns actual images, sequence outcomes and history', { timeout
   const client = new Client({ name: 'agentscumm-integration-test', version: '1.0' });
   t.after(async () => { await client.close(); await fixture.close(); await rm(dataDir, { recursive: true, force: true }); });
   await client.connect(new StdioClientTransport({ command: process.execPath,
-    args: ['src/index.js', '--no-viewer', '--base-url', fixture.url, '--data-dir', dataDir] }));
+    args: ['src/index.js', '--no-wandb', '--no-viewer', '--base-url', fixture.url, '--data-dir', dataDir] }));
   const tools = (await client.listTools()).tools;
   const names = tools.map(tool => tool.name);
-  assert.deepEqual(names.sort(), ['act', 'library', 'list_games', 'observe', 'session', 'status']);
-  for (const tool of tools) assert.equal(tool.annotations.readOnlyHint, ['list_games', 'observe', 'status'].includes(tool.name));
+  assert.deepEqual(names.sort(), ['act', 'library', 'list_games', 'mcp_runtime', 'observe', 'session', 'status']);
+  for (const tool of tools) assert.equal(tool.annotations.readOnlyHint ?? false, ['list_games', 'observe', 'status'].includes(tool.name));
   const call = (name, args = {}) => client.callTool({ name, arguments: args });
   const idle = JSON.parse((await call('status')).content[0].text);
   assert.equal(idle.phase, 'idle');
   assert.equal(idle.sourceRevision.repository, 'scummweb');
   assert.equal(idle.scummbench.mediated, true);
   assert.equal(client.getServerVersion().version, idle.sourceRevision.mcp_version);
-  assert.deepEqual(idle.sourceRevision.mcp_tools, names);
+  assert.deepEqual(idle.sourceRevision.mcp_tools, names.filter(name => name !== 'mcp_runtime'));
   assert.ok(JSON.parse((await call('list_games')).content[0].text).games.length > 0);
   assert.equal(JSON.parse((await call('library')).content[0].text).state, 'idle');
   assert.equal((await call('library', { operation: 'import' })).isError, true);
