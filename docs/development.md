@@ -56,7 +56,7 @@ Install the editable ScummBench checkout and the ScummWEB backbone before the MC
 
 Runtime code is in `src/`: `index.js` requires the ScummBench gateway, `server.js` exposes the internal managed MCP backend, `runtime.js` owns the game lifecycle and controls, `health.js` observes mechanical runtime failures, `viewer.js` serves the spectator, `macos-app.js` builds and manages the native spectator, `history.js` bounds visual history, and `actions.js` validates and serializes input. `display.js` defines fixed crops shared by screenshots, the spectator and input. The macOS app source and bundle metadata are in `macos/`. ScummWEB remains the separate browser game runtime; this project does not copy its game payloads.
 
-Dependency policy uses pnpm's seven-day minimum release age and blocks exotic transitive dependency sources. Lifecycle scripts are disabled; browser installation is an explicit step.
+Dependency policy uses pnpm's 24-hour minimum release age and blocks exotic transitive dependency sources. Lifecycle scripts are disabled; browser installation is an explicit step.
 
 Project considerations and future work live in the ignored root `INBOX.md`. Imported source notes remain in ignored `.local/repo-inbox/`; local-only material requires independent backup.
 

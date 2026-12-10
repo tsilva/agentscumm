@@ -5,7 +5,7 @@ Register AgentSCUMM as a standard stdio server in Codex. From the repository roo
 Install the editable ScummBench checkout first; `src/index.js` is its mandatory gateway launcher, not a direct backend.
 
 ```sh
-uv tool install --editable /path/to/scummbench --exclude-newer "7 days"
+uv tool install --editable /path/to/scummbench --exclude-newer "24 hours"
 codex mcp add agentscumm -- node "$PWD/src/index.js"
 ```
 
