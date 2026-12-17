@@ -21,7 +21,7 @@ try {
   await client.connect(new StdioClientTransport({ command: process.execPath, cwd: root,
     args: ['src/index.js', '--data-dir', dataDir] }));
   assert.deepEqual((await client.listTools()).tools.map(tool => tool.name).sort(),
-    ['act', 'library', 'list_games', 'observe', 'session', 'status']);
+    ['act', 'benchmark_usage', 'library', 'list_games', 'mcp_runtime', 'observe', 'session', 'status']);
   const launched = info(await call('session', { operation: 'start' }));
   let status;
   for (let attempt = 0; attempt < 15; attempt++) {

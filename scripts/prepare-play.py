@@ -35,14 +35,17 @@ def fingerprint(repo, ref=None):
         elif not path.exists() and not path.is_symlink():
             continue
         elif path.is_symlink():
-            raise ValueError('Versioned inputs must not be symlinks')
+            # Hash the repository's skill alias as Git does, without following it.
+            if name != '.claude/skills' or os.readlink(path) != '../.agents/skills':
+                raise ValueError('Versioned inputs must not be symlinks')
+            data = b'../.agents/skills'
         else:
             data = path.read_bytes()
         if name == 'package.json':
             package = json.loads(data)
             package.pop('version', None)
             data = json.dumps(package, sort_keys=True, separators=(',', ':')).encode()
-        executable = modes.get(name, False) if ref else bool(path.stat().st_mode & 0o111)
+        executable = modes.get(name, False) if ref else not path.is_symlink() and bool(path.stat().st_mode & 0o111)
         digest.update(name.encode() + bytes([executable]) + b'\0' + hashlib.sha256(data).digest())
     return digest.hexdigest()
 

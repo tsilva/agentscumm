@@ -65,6 +65,22 @@ class PlayVersionTests(unittest.TestCase):
         self.commit('feat!: replace strategy contract')
         self.assertEqual(PREPARE.prepare(self.repo)['version'], '2.0.0')
 
+    def test_only_the_repository_skill_alias_is_hashed_as_a_git_link(self):
+        alias = self.repo / '.claude/skills'
+        alias.parent.mkdir()
+        alias.symlink_to('../.agents/skills')
+        self.commit('Register skill alias')
+        self.assertEqual(PREPARE.fingerprint(self.repo), PREPARE.fingerprint(self.repo, 'HEAD'))
+        self.assertEqual(PREPARE.prepare(self.repo)['version'], '1.2.4')
+        alias.unlink()
+        alias.symlink_to('../strategy.md')
+        with self.assertRaisesRegex(ValueError, 'symlinks'):
+            PREPARE.prepare(self.repo)
+        alias.unlink()
+        (self.repo / 'other').symlink_to('../.agents/skills')
+        with self.assertRaisesRegex(ValueError, 'symlinks'):
+            PREPARE.prepare(self.repo)
+
     def test_executable_mode_changes_are_versioned(self):
         (self.repo / 'strategy.md').chmod(0o755)
         self.assertEqual(PREPARE.prepare(self.repo)['version'], '1.2.4')

@@ -14,6 +14,16 @@ codex mcp add agentscumm -- node "$PWD/src/index.js" --no-viewer
 
 `node src/index.js` launches the mandatory ScummBench MCP gateway. The globally installed editable `scummbench` command is required. Its internal AgentSCUMM backend is not a supported direct entry point. Its stdout is reserved for MCP protocol messages. It does not launch a game until a client calls `session` with `operation: "start"`.
 
+Starting a game automatically creates a ScummBench session. The launcher
+supplies AgentSCUMM's package name, version and Git revision. No separate
+benchmark command or agent flag is needed. Inspect `status.scummbench` for the
+run ID and open `scummbench dashboard` to review results. Reusing an active
+game keeps its run ID. Closing the viewer alone leaves the game open.
+The normal verified archive can supply the conversation's API-equivalent cost.
+
+ScummBench records games even while the dashboard is closed. Open the loopback
+URL printed by the dashboard command to see each game's progress and cost.
+
 New ScummBench connections include a supervisor that keeps MCP connected while
 reloading the gateway and ScummWEB backbone. Use `mcp_runtime` with
 `operation: "reload"` after committing changes and closing the saved game session.
