@@ -19,7 +19,30 @@ supplies AgentSCUMM's package name, version and Git revision. No separate
 benchmark command or agent flag is needed. Inspect `status.scummbench` for the
 run ID and open `scummbench dashboard` to review results. Reusing an active
 game keeps its run ID. Closing the viewer alone leaves the game open.
-The normal verified archive can supply the conversation's API-equivalent cost.
+
+### Automatic session costs
+
+Use one Codex thread per active game. The launcher reads the local Codex
+rollout for `CODEX_THREAD_ID` under `CODEX_HOME` (default `~/.codex`). If the
+MCP host strips the thread ID, use the `preflight_scope` and `play_scope`
+from working-run preparation as the respective `session` start `run_id` values.
+The helper saves a private thread binding under `.internal/usage-scopes/`.
+A resume refreshes the binding and retains the original play scope.
+
+The launcher takes a baseline on start, checks response IDs and cumulative
+token counts, and sends new calls with normal MCP requests. Only model,
+service tier and token counts go into the usage records. The launcher does
+not forward the thread, prompts, local paths or response IDs for accounting.
+Close the session normally to collect the last delta. All recorded responses
+in that thread between start and close count, including unrelated work.
+The separate conversation archive covers a different time window.
+
+ScummBench applies its dated OpenAI rates automatically, assuming standard
+processing when the tier is absent. Its local price override still works.
+The dashboard shows API-equivalent USD, excluding unmeasured tool costs
+and taxes. Missing or inconsistent telemetry, an unsupported price or an
+interrupted session leaves the total unknown. No manual usage tool is needed.
+Reconnect the MCP host once after updating the launcher itself.
 
 ScummBench records games even while the dashboard is closed. Open the loopback
 URL printed by the dashboard command to see each game's progress and cost.

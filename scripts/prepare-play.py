@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+import uuid
 
 ROOT = Path(__file__).resolve().parent.parent
 STATE = '.agentscumm-version.json'
@@ -107,6 +108,36 @@ def prepare(repo=ROOT):
     return result
 
 
+def atomic_write(path, contents):
+    descriptor, temporary = tempfile.mkstemp(prefix='.prepare-play-', dir=path.parent)
+    try:
+        with os.fdopen(descriptor, 'w') as stream:
+            stream.write(contents)
+        Path(temporary).replace(path)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
+
+
+def bind_usage(repo, data, resume):
+    # A persistent MCP host can strip the thread environment. Bind only the
+    # requested save scopes, never the latest conversation or the whole profile.
+    thread = os.environ.get('CODEX_THREAD_ID', '')
+    directory = repo / '.internal/usage-scopes'
+    if directory.is_symlink() or not git(repo, 'check-ignore', str(directory / 'binding')):
+        raise ValueError('Usage bindings must be private and unlinked')
+    for key in (['play_scope'] if resume else ['play_scope', 'preflight_scope']):
+        scope = data.get(key)
+        if not scope:
+            continue  # Legacy saves keep their original, possibly unscoped identity.
+        if str(uuid.UUID(scope)) != scope:
+            raise ValueError('Invalid save scope')
+        if re.fullmatch(r'[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}', thread):
+            directory.mkdir(mode=0o700, exist_ok=True)
+            atomic_write(directory / scope, thread + '\n')
+        else:
+            (directory / scope).unlink(missing_ok=True)
+
+
 def initialize(repo, result, work, game, run_id, resume=False):
     repo, work = Path(repo).resolve(), Path(work).absolute()
     if not result['ready'] or work != repo / '.internal' / game / run_id:
@@ -138,19 +169,13 @@ def initialize(repo, result, work, game, run_id, resume=False):
         if path.exists():
             raise ValueError('Run already exists; use --resume')
         data = {'schema_version': 1, 'kind': 'working_run', 'status': 'in_progress', 'game_id': game,
+                'play_scope': str(uuid.uuid4()), 'preflight_scope': str(uuid.uuid4()),
                 'run_id': run_id, 'started_at': when, 'git': {'play_start': baseline}, 'agent': identity}
     if git(repo, 'rev-parse', 'HEAD') != result['commit_id'] or git(repo, 'status', '--porcelain=v1', '--untracked-files=all'):
         raise ValueError('Checkout changed before initializing run')
     work.mkdir(parents=True, exist_ok=True, mode=0o700)
-    descriptor, temporary = tempfile.mkstemp(prefix='.prepare-play-', dir=work)
-    scratch = Path(temporary)
-    try:
-        with os.fdopen(descriptor, 'w') as stream:
-            stream.write(json.dumps(data, indent=2) + '\n')
-        scratch.replace(path)
-    finally:
-        if scratch.exists():
-            scratch.unlink()
+    bind_usage(repo, data, resume)
+    atomic_write(path, json.dumps(data, indent=2) + '\n')
     return data
 
 
@@ -166,7 +191,10 @@ def main():
     try:
         result = prepare()
         if result['ready'] and args.work_dir:
-            initialize(ROOT, result, args.work_dir, args.game, args.run_id, args.resume)
+            data = initialize(ROOT, result, args.work_dir, args.game, args.run_id, args.resume)
+            result['play_scope'] = data.get('play_scope')
+            if not args.resume:
+                result['preflight_scope'] = data['preflight_scope']
         print(json.dumps(result, indent=2))
         raise SystemExit(0 if result['ready'] else 2)
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:

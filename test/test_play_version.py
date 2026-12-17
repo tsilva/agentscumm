@@ -1,6 +1,8 @@
 """Synthetic clean-commit versioning and portable identity checks."""
 import importlib.util
 import json
+import os
+import uuid
 from pathlib import Path
 import subprocess
 import tempfile
@@ -84,6 +86,24 @@ class PlayVersionTests(unittest.TestCase):
     def test_executable_mode_changes_are_versioned(self):
         (self.repo / 'strategy.md').chmod(0o755)
         self.assertEqual(PREPARE.prepare(self.repo)['version'], '1.2.4')
+
+    def test_usage_scope_binds_only_the_prepared_thread_and_preserves_saves(self):
+        ready = PREPARE.prepare(self.repo)
+        work = self.repo / '.internal/synthetic-game/run-one'
+        bindings = self.repo / '.internal/usage-scopes'
+        first, second = str(uuid.uuid4()), str(uuid.uuid4())
+        with patch.dict(os.environ, CODEX_THREAD_ID=first):
+            start = PREPARE.initialize(self.repo, ready, work, 'synthetic-game', 'run-one')
+        self.assertNotEqual(start['preflight_scope'], start['play_scope'])
+        for key in ('preflight_scope', 'play_scope'):
+            path = bindings / start[key]
+            self.assertEqual(path.read_text().strip(), first)
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        with patch.dict(os.environ, CODEX_THREAD_ID=second):
+            resume = PREPARE.initialize(self.repo, ready, work, 'synthetic-game', 'run-one', True)
+        self.assertEqual(start['play_scope'], resume['play_scope'])
+        self.assertEqual((bindings / resume['play_scope']).read_text().strip(), second)
+        self.assertEqual((bindings / start['preflight_scope']).read_text().strip(), first)
 
     def test_gate_writes_exact_agent_version_and_resume_preserves_start(self):
         ready = PREPARE.prepare(self.repo)
