@@ -6,6 +6,11 @@
   <!-- repo-tagline:end -->
 </p>
 
+<p align="center">
+  <a href="https://github.com/tsilva/agentscumm/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/tsilva/agentscumm/ci.yml?branch=main&amp;label=CI" alt="CI workflow status on main" /></a>
+  <a href="https://github.com/tsilva/agentscumm/blob/main/package.json"><img src="https://img.shields.io/badge/Node.js-%E2%89%A522-blue" alt="Node.js ≥22" /></a>
+</p>
+
 # AgentSCUMM
 
 AgentSCUMM lets Codex play adventure games hosted by ScummWEB through
