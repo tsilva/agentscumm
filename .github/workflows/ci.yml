@@ -43,12 +43,12 @@ jobs:
             patches/dependencies
           persist-credentials: false
       - name: Install AgentSCUMM dependencies
-        uses: tsilva/.github/.github/actions/setup-node-pnpm@c337e3e7ba08df069c2d8ec79c824792d9f0bccf
+        uses: tsilva/.github/.github/actions/setup-node-pnpm@beae38ffe76fc4029b65005bdca7196f78a70de1
         with:
           working-directory: agentscumm
           cache-dependency-path: agentscumm/pnpm-lock.yaml
       - name: Install ScummWEB backbone dependencies
-        uses: tsilva/.github/.github/actions/setup-node-pnpm@c337e3e7ba08df069c2d8ec79c824792d9f0bccf
+        uses: tsilva/.github/.github/actions/setup-node-pnpm@beae38ffe76fc4029b65005bdca7196f78a70de1
         with:
           working-directory: scummweb
           workspace-filters: scummweb-agent-backbone
