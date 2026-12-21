@@ -4,7 +4,7 @@ Read this when starting/resuming run records and again when the ending is confir
 
 ## Before gameplay
 
-First complete the skill's clean-commit gate and immediately initialize `.internal/<game-id>/<run-id>/run.json` with the verified starting commit. This must happen before capturing startup context or interacting with the game. Keep the working manifest's original starting revision on resume; later clean revisions belong in its resume checkpoints, and missing historical starting provenance stays unknown. The working manifest is not a verified export and does not substitute for recorded server-start revisions.
+First complete the skill's clean-commit gate and immediately initialize `.local/<game-id>/<run-id>/run.json` with the verified starting commit. This must happen before capturing startup context or interacting with the game. Keep the working manifest's original starting revision on resume; later clean revisions belong in its resume checkpoints, and missing historical starting provenance stays unknown. The working manifest is not a verified export and does not substitute for recorded server-start revisions.
 
 Use that existing ignored working directory to capture `initial-context.json` before gameplay using the format in the repository's `docs/run-context.md`:
 
@@ -28,8 +28,8 @@ python3 -B scripts/finalize-run.py queue \
   --turn-id CURRENT_GAMEPLAY_TURN_ID \
   --game-id GAME_ID \
   --game-title "Game title from the catalog" \
-  --work-dir .internal/GAME_ID/RUN_ID \
-  --agent-context .internal/GAME_ID/RUN_ID/initial-context.json \
+  --work-dir .local/GAME_ID/RUN_ID \
+  --agent-context .local/GAME_ID/RUN_ID/initial-context.json \
   --completion-note "Describe the ending and saved evidence actually observed." \
   --walkthrough-url https://example.org/the-guide-actually-used
 ```

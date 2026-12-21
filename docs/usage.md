@@ -26,7 +26,7 @@ Use one Codex thread per active game. The launcher reads the local Codex
 rollout for `CODEX_THREAD_ID` under `CODEX_HOME` (default `~/.codex`). If the
 MCP host strips the thread ID, use the `preflight_scope` and `play_scope`
 from working-run preparation as the respective `session` start `run_id` values.
-The helper saves a private thread binding under `.internal/usage-scopes/`.
+The helper saves a private thread binding under `.local/usage-scopes/`.
 A resume refreshes the binding and retains the original play scope.
 
 The launcher takes a baseline on start, checks response IDs and cumulative
@@ -293,7 +293,7 @@ $agentscumm_play-game Flight of the Amazon Queen using interaction-ranking
 The skill records the selected instructions with the run and reuses them on resume
 unless you choose a different strategy.
 
-Codex launches the game, opens the spectator, and works toward its ending. It keeps free-form memory, screenshots, references, and other working data in ignored `.internal/<game-id>/<run-id>/`. Discovery, planning, and memory stay outside the MCP. You can ask it to resume a prior run or stop at a chosen milestone; completion requires evidence from the game.
+Codex launches the game, opens the spectator, and works toward its ending. It keeps free-form memory, screenshots, references, and other working data in ignored `.local/<game-id>/<run-id>/`. Discovery, planning, and memory stay outside the MCP. You can ask it to resume a prior run or stop at a chosen milestone; completion requires evidence from the game.
 
 The skill is stored in `.agents/skills/agentscumm_play-game/` and is discoverable in this repository. To expose this repository-owned skill globally on another machine, link that folder into the host's skill directory:
 

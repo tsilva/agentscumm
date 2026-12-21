@@ -71,13 +71,13 @@ BENCHMARK_PRICING_NOTES = (
 def private_directory(repo, directory):
     repo = Path(repo).resolve()
     EXPORT.archive_root(repo)
-    require("/.internal/" in (repo / ".gitignore").read_text().splitlines(), "Missing /.internal/ exclusion")
-    tracked = subprocess.check_output(["git", "-C", str(repo), "ls-files", "--", ".internal"], text=True)
+    require("/.local/" in (repo / ".gitignore").read_text().splitlines(), "Missing /.local/ exclusion")
+    tracked = subprocess.check_output(["git", "-C", str(repo), "ls-files", "--", ".local"], text=True)
     require(not tracked, "Private run files must not be tracked")
-    subprocess.run(["git", "-C", str(repo), "check-ignore", "-q", ".internal/finalize-check.json"], check=True)
+    subprocess.run(["git", "-C", str(repo), "check-ignore", "-q", ".local/finalize-check.json"], check=True)
     directory = Path(os.path.abspath(directory))
-    require(directory.is_relative_to(repo / ".internal") and directory != repo / ".internal",
-            "Finalizer working directory must be inside the owning checkout's .internal/")
+    require(directory.is_relative_to(repo / ".local") and directory != repo / ".local",
+            "Finalizer working directory must be inside the owning checkout's .local/")
     return EXPORT.safe_directory(directory)
 
 
@@ -124,7 +124,7 @@ def mlflow_queue(repo, *, archive=None, status_only=False):
     config = MLFLOW.load_config(repo)
     require(status_only or config is not None, "Configure .local/mlflow.json or MLFLOW_TRACKING_URI before flushing")
     archives = [archive] if archive is not None else mlflow_archives(repo)
-    directory = repo / ".internal/mlflow"
+    directory = repo / ".local/mlflow"
     require(not directory.is_symlink() and not directory.parent.is_symlink(), "Linked MLflow receipt directory")
 
     def process():

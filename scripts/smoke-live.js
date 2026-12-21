@@ -6,7 +6,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
 const root = path.resolve(import.meta.dirname, '..');
-const evidence = path.join(root, '.internal/evidence/mcp-live');
+const evidence = path.join(root, '.local/evidence/mcp-live');
 await mkdir(evidence, { recursive: true });
 const dataDir = await mkdtemp(path.join(tmpdir(), 'agentscumm-live-'));
 const client = new Client({ name: 'agentscumm-live-smoke', version: '1.0' });

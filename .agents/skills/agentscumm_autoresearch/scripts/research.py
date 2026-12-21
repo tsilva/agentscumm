@@ -130,8 +130,8 @@ def init_round(repo, args, probe=probe_provider):
     backbone = clean_backbone()
     require(1 <= len(args.strategy) <= 3, "A round has one to three strategies")
     require(30 <= args.timeout_seconds <= 3600, "Trial limit must be 30–3600 seconds")
-    require("/.internal/" in (repo / ".gitignore").read_text().splitlines(), "Root .gitignore must exclude /.internal/")
-    require(not git(repo, "ls-files", "--", ".internal"), "Private research data must not be tracked")
+    require("/.local/" in (repo / ".gitignore").read_text().splitlines(), "Root .gitignore must exclude /.local/")
+    require(not git(repo, "ls-files", "--", ".local"), "Private research data must not be tracked")
     provider = probe(args.base_url)
     common = Path(args.common_context).read_bytes()
     strategies = [Path(path).read_bytes() for path in args.strategy]
@@ -141,11 +141,11 @@ def init_round(repo, args, probe=probe_provider):
     require(len({sha(s) for s in strategies}) == len(strategies), "Use distinct strategy instructions")
     previous = None
     if args.previous_round:
-        previous = safe(Path(args.previous_round).absolute(), repo / ".internal" / GAME)
+        previous = safe(Path(args.previous_round).absolute(), repo / ".local" / GAME)
         require(read_json(previous / "round.json")["state"] == "awaiting_confirmation",
                 "Previous round must be reported before another round can be prepared")
     prefix = "research-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + secrets.token_hex(3)
-    parent = safe(repo / ".internal" / GAME, repo)
+    parent = safe(repo / ".local" / GAME, repo)
     round_dir = safe(parent / (prefix + "-round"), repo)
     require(git(repo, "check-ignore", str(round_dir)), "Round directory must be ignored")
     require(clean_commit(repo)[0] == commit, "Checkout changed during preflight")
@@ -189,13 +189,13 @@ def init_round(repo, args, probe=probe_provider):
 
 
 def dispatch_trial(directory, trial_id, repo=ROOT):
-    directory = safe(Path(directory).absolute(), repo / ".internal" / GAME)
+    directory = safe(Path(directory).absolute(), repo / ".local" / GAME)
     manifest = read_json(safe(directory / "round.json", directory))
     require(manifest["state"] == "prepared", "Cannot dispatch a reported round")
     require(clean_commit(repo)[0] == manifest["commit_id"], "Checkout changed before dispatch")
     item = next((r for r in manifest["trials"] if r["id"] == trial_id), None)
     require(item is not None, "Unknown trial")
-    trial = safe(item["directory"], repo / ".internal" / GAME)
+    trial = safe(item["directory"], repo / ".local" / GAME)
     started = datetime.now(timezone.utc)
     dispatch = {"dispatched_at": started.isoformat(),
                 "deadline": (started + timedelta(seconds=manifest["trial_timeout_seconds"])).isoformat()}
@@ -204,7 +204,7 @@ def dispatch_trial(directory, trial_id, repo=ROOT):
 
 
 def measure_trial(item, round_data, repo):
-    trial = safe(item["directory"], repo / ".internal" / GAME)
+    trial = safe(item["directory"], repo / ".local" / GAME)
     worker = read_json(safe(trial / "worker-result.json", trial))
     require(worker.get("status") in TERMINAL and worker.get("process_exited") is True
             and worker.get("server_process_exited") is True,
@@ -305,7 +305,7 @@ def measure_trial(item, round_data, repo):
 
 
 def score_round(directory, repo=ROOT, probe=probe_provider):
-    directory = safe(Path(directory).absolute(), repo / ".internal" / GAME)
+    directory = safe(Path(directory).absolute(), repo / ".local" / GAME)
     manifest = read_json(safe(directory / "round.json", directory))
     require(manifest["schema_version"] == 1 and manifest["game_id"] == GAME and manifest["condition"] == CONDITION,
             "Unsupported round manifest")

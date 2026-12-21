@@ -171,7 +171,7 @@ def private_records(path):
 
 
 def local_runtime_telemetry(repo, game, run_id, agent_context, work_dir, started, end):
-    root = repo / ".internal" / game
+    root = repo / ".local" / game
     work = root / run_id
     if work_dir is not None and Path(work_dir).absolute().parent == root:
         work = Path(work_dir).absolute()
@@ -1173,7 +1173,7 @@ def export_run(rollout, game_id, *, repo=ROOT, run_id=None, status="in_progress"
             stats["limitations"].append("AgentSCUMM's startup commit was not recorded for this run; the exporter checkout is not a substitute.")
         if any(gap.get("scope") == "unforwarded_mcp_result" for gap in screenshots.unresolved):
             stats["limitations"].append("Some unforwarded MCP screenshots survive only as truncated rollout fragments.")
-        agent_work = work_dir or (Path(agent_context).parent if agent_context else repo / ".internal" / game_id / run_id)
+        agent_work = work_dir or (Path(agent_context).parent if agent_context else repo / ".local" / game_id / run_id)
         agent_identity = AGENT.snapshot(repo, agent_work, staging, game_id, run_id)
         if agent_identity:
             stats["agent"] = agent_identity

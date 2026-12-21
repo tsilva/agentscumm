@@ -31,12 +31,12 @@ After the user has committed, rerun the status check; their confirmation alone i
 
 ### Initialize the run immediately
 
-Keep the run's notes, screenshots, retrieved references, traces, and other working data under the repository's `.internal/<game-id>/<run-id>/`. The user explicitly selected this layout. Choose a unique timestamp-and-suffix run ID; reuse the directory when resuming that run. Before writing, confirm `/.internal/` is in the root `.gitignore`, `git check-ignore` excludes the run, and `git ls-files -- .internal` is empty. Reject linked run directories and preserve existing runs. Never commit run data.
+Keep the run's notes, screenshots, retrieved references, traces, and other working data under the repository's `.local/<game-id>/<run-id>/`. The user explicitly selected this layout. Choose a unique timestamp-and-suffix run ID; reuse the directory when resuming that run. Before writing, confirm `/.local/` is in the root `.gitignore`, `git check-ignore` excludes the run, and `git ls-files -- .local` is empty. Reject linked run directories and preserve existing runs. Never commit run data.
 
 Immediately after the gate passes, initialize the working manifest through the helper before startup-context capture or any game interaction:
 
 ```sh
-python3 -B scripts/prepare-play.py --game GAME_ID --run-id RUN_ID --work-dir /absolute/agentscumm/.internal/GAME_ID/RUN_ID
+python3 -B scripts/prepare-play.py --game GAME_ID --run-id RUN_ID --work-dir /absolute/agentscumm/.local/GAME_ID/RUN_ID
 ```
 
 Use actual identifiers and the owning checkout. It requires a clean versioned commit and ignored, unlinked storage. It writes the starting timestamp, `git.play_start` and `agent` containing AgentSCUMM's package version, full clean commit and branch. Read back the manifest, check the commit against `HEAD`, and recheck cleanliness before proceeding. This is separate from the ScummWEB mechanical backend and ScummBench benchmark version.

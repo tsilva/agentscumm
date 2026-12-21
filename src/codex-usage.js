@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const fields = ['input_tokens', 'cached_input_tokens', 'output_tokens', 'total_tokens'];
 const check = ok => { if (!ok) throw new Error('Unverified Codex usage'); };
-const scopes = fileURLToPath(new URL('../.internal/usage-scopes/', import.meta.url));
+const scopes = fileURLToPath(new URL('../.local/usage-scopes/', import.meta.url));
 
 async function threadFor(scope, env, directory) {
   if (env.CODEX_THREAD_ID) {

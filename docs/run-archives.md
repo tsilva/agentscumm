@@ -2,7 +2,7 @@
 
 Play Game automatically queues export after observing the ending; see [automatic finalization](run-context.md#automatic-finalization). This guide covers manual exports and archive contents. Run commands from the repository root.
 
-Keep working notes in `.internal/<game-id>/<run-id>/`. Completed conversation archives use a separate, Git-ignored layout:
+Keep working notes in `.local/<game-id>/<run-id>/`. Completed conversation archives use a separate, Git-ignored layout:
 
 ```text
 runs/<game-id>/<yyyymmdd>-<run-id>/
@@ -87,7 +87,7 @@ python3 -B scripts/finalize-run.py publish-mlflow runs/GAME_ID/YYYYMMDD-RUN_ID
 ```
 
 The flush verifies each pending archive before sending it and records a receipt
-under `.internal/mlflow/` after MLflow accepts it. Later flushes skip archives
+under `.local/mlflow/` after MLflow accepts it. Later flushes skip archives
 with receipts for the selected destination. A transport outage leaves the
 remaining archives pending. Retry the same command after connectivity returns.
 MLflow reuses the same run identity after a partial delivery. The status

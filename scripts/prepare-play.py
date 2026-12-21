@@ -122,7 +122,7 @@ def bind_usage(repo, data, resume):
     # A persistent MCP host can strip the thread environment. Bind only the
     # requested save scopes, never the latest conversation or the whole profile.
     thread = os.environ.get('CODEX_THREAD_ID', '')
-    directory = repo / '.internal/usage-scopes'
+    directory = repo / '.local/usage-scopes'
     if directory.is_symlink() or not git(repo, 'check-ignore', str(directory / 'binding')):
         raise ValueError('Usage bindings must be private and unlinked')
     for key in (['play_scope'] if resume else ['play_scope', 'preflight_scope']):
@@ -140,11 +140,11 @@ def bind_usage(repo, data, resume):
 
 def initialize(repo, result, work, game, run_id, resume=False):
     repo, work = Path(repo).resolve(), Path(work).absolute()
-    if not result['ready'] or work != repo / '.internal' / game / run_id:
-        raise ValueError('A clean checkout and exact .internal/game/run directory are required')
+    if not result['ready'] or work != repo / '.local' / game / run_id:
+        raise ValueError('A clean checkout and exact .local/game/run directory are required')
     if not re.fullmatch('[a-z0-9]+(?:-[a-z0-9]+)*', game) or not re.fullmatch('[A-Za-z0-9][A-Za-z0-9._-]{0,99}', run_id):
         raise ValueError('Invalid game or run ID')
-    if git(repo, 'ls-files', '--', '.internal') or not git(repo, 'check-ignore', str(work / 'run.json')):
+    if git(repo, 'ls-files', '--', '.local') or not git(repo, 'check-ignore', str(work / 'run.json')):
         raise ValueError('Working runs must be ignored and untracked')
     for parent in [work, *work.parents]:
         if parent.is_symlink():

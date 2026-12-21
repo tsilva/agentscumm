@@ -28,15 +28,15 @@ class FinalizationTests(unittest.TestCase):
         self.repo = Path(self.temporary.name).resolve() / "repo"
         self.repo.mkdir()
         subprocess.run(["git", "init", "-q", str(self.repo)], check=True, capture_output=True)
-        (self.repo / ".gitignore").write_text("/runs/\n/.internal/\n")
+        (self.repo / ".gitignore").write_text("/runs/\n/.local/\n")
         self.bench = Path(self.temporary.name).resolve() / "scummbench"
         self.bench.mkdir()
         subprocess.run(["git", "init", "-q", str(self.bench)], check=True, capture_output=True)
-        (self.bench / ".gitignore").write_text("/runs/\n/.internal/\n")
+        (self.bench / ".gitignore").write_text("/runs/\n/.local/\n")
         route = patch.dict(os.environ, {"SCUMMBENCH_REGISTRY_ROOT": str(self.bench)})
         route.start()
         self.addCleanup(route.stop)
-        self.work = FINAL.private_directory(self.repo, self.repo / ".internal/synthetic-game/run-one")
+        self.work = FINAL.private_directory(self.repo, self.repo / ".local/synthetic-game/run-one")
         self.rollout = self.repo / "rollout.jsonl"
         rates = self.work / "pricing-rates.json"
         rates.write_text(json.dumps(rates_fixture()))
@@ -164,7 +164,7 @@ class FinalizationTests(unittest.TestCase):
         ) as publish:
             self.assertEqual(FINAL.mlflow_queue(self.repo, status_only=True)["pending"], 2)
             publish.assert_not_called()
-            self.assertFalse((self.repo / ".internal/mlflow").exists())
+            self.assertFalse((self.repo / ".local/mlflow").exists())
             offline = FINAL.mlflow_queue(self.repo)
             self.assertEqual((offline["failed"], offline["pending"]), (1, 2))
             self.assertEqual(publish.call_count, 1)
@@ -300,7 +300,7 @@ class FinalizationTests(unittest.TestCase):
 
     def test_unfinished_queen_uses_latest_verified_sample_through_the_archive_cutoff(self):
         game = "flight-of-the-amazon-queen"
-        profile = self.repo / ".internal" / game / THREAD / "browser"
+        profile = self.repo / ".local" / game / THREAD / "browser"
         (profile / "runs").mkdir(parents=True)
         status = {"sessionId": SESSION, "game": game, "dataDir": str(profile)}
         rows = fixture()
@@ -343,7 +343,7 @@ class FinalizationTests(unittest.TestCase):
 
     def test_local_queen_session_progress_is_discovered_without_a_native_mcp_result(self):
         game = "flight-of-the-amazon-queen"
-        work = self.repo / ".internal" / game / THREAD
+        work = self.repo / ".local" / game / THREAD
         profile = work / "browser"
         (profile / "runs").mkdir(parents=True)
         status = {"sessionId": SESSION, "game": game, "dataDir": str(profile)}

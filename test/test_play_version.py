@@ -28,7 +28,7 @@ class PlayVersionTests(unittest.TestCase):
         self.repo = Path(self.temporary.name).resolve()
         self.git('init', '-q')
         (self.repo / 'package.json').write_text(json.dumps({'name': 'agentscumm', 'version': '1.2.3'}, indent=2)+'\n')
-        (self.repo / '.gitignore').write_text('/.internal/\n')
+        (self.repo / '.gitignore').write_text('/.local/\n')
         (self.repo / 'strategy.md').write_text('Synthetic strategy')
         self.commit('Initial version')
         PREPARE.prepare(self.repo)
@@ -89,8 +89,8 @@ class PlayVersionTests(unittest.TestCase):
 
     def test_usage_scope_binds_only_the_prepared_thread_and_preserves_saves(self):
         ready = PREPARE.prepare(self.repo)
-        work = self.repo / '.internal/synthetic-game/run-one'
-        bindings = self.repo / '.internal/usage-scopes'
+        work = self.repo / '.local/synthetic-game/run-one'
+        bindings = self.repo / '.local/usage-scopes'
         first, second = str(uuid.uuid4()), str(uuid.uuid4())
         with patch.dict(os.environ, CODEX_THREAD_ID=first):
             start = PREPARE.initialize(self.repo, ready, work, 'synthetic-game', 'run-one')
@@ -107,7 +107,7 @@ class PlayVersionTests(unittest.TestCase):
 
     def test_gate_writes_exact_agent_version_and_resume_preserves_start(self):
         ready = PREPARE.prepare(self.repo)
-        work = self.repo / '.internal/synthetic-game/run-one'
+        work = self.repo / '.local/synthetic-game/run-one'
         start = PREPARE.initialize(self.repo, ready, work, 'synthetic-game', 'run-one')
         (self.repo / 'strategy.md').write_text('Changed')
         PREPARE.prepare(self.repo)
@@ -116,7 +116,7 @@ class PlayVersionTests(unittest.TestCase):
         self.assertEqual(resumed['agent']['version'], '1.2.3')
         self.assertEqual(resumed['agent']['resume_checkpoints'][0]['version'], '1.2.4')
         self.assertEqual(start['git']['play_start'], resumed['git']['play_start'])
-        destination = self.repo / '.internal/archive'
+        destination = self.repo / '.local/archive'
         destination.mkdir()
         identity = AGENT.snapshot(self.repo, work, destination, 'synthetic-game', 'run-one')
         AGENT.verify(destination, identity)
@@ -126,16 +126,16 @@ class PlayVersionTests(unittest.TestCase):
 
     def test_dirty_checkout_cannot_create_working_run_and_unknown_stays_unknown(self):
         (self.repo / 'untracked.txt').write_text('Change')
-        work = self.repo / '.internal/synthetic-game/run-one'
+        work = self.repo / '.local/synthetic-game/run-one'
         with self.assertRaises(ValueError):
             PREPARE.initialize(self.repo, PREPARE.prepare(self.repo), work, 'synthetic-game', 'run-one')
         self.assertFalse(work.exists())
         self.assertIsNone(AGENT.snapshot(self.repo, work, self.repo))
 
     def test_export_carries_starting_identity_when_archive_and_work_ids_differ(self):
-        work = self.repo / '.internal/synthetic-game/work-one'
+        work = self.repo / '.local/synthetic-game/work-one'
         PREPARE.initialize(self.repo, PREPARE.prepare(self.repo), work, 'synthetic-game', 'work-one')
-        (self.repo / '.gitignore').write_text('/.internal/\n/runs/\n')
+        (self.repo / '.gitignore').write_text('/.local/\n/runs/\n')
         # The starting identity stays tied to its original commit after export edits.
         source = work / 'rollout.jsonl'
         source.write_text(''.join(json.dumps(row) + '\n' for row in fixture()))

@@ -23,7 +23,7 @@ for reading native state.
    Cross-check script resource IDs against the IDs the runtime publishes.
    Walkthroughs can help enumerate outcomes. Verify their state predicates
    independently against game data or telemetry.
-3. Keep private research and captures in the repository's ignored `.internal/`
+3. Keep private research and captures in the repository's ignored `.local/`
    directory. Use an isolated MCP profile for live checks and preserve existing
    saves and active sessions. Use the Play Game skill for requests to play or
    finish a game.

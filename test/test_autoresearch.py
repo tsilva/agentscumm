@@ -20,7 +20,7 @@ class ResearchTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.repo = Path(self.temp.name).resolve()
-        (self.repo / ".gitignore").write_text("/.internal/\n")
+        (self.repo / ".gitignore").write_text("/.local/\n")
         (self.repo / "common.md").write_text("Same model, assistance and opening knowledge.")
         for name in "abc":
             (self.repo / f"{name}.md").write_text(f"Distinct strategy {name}")
@@ -138,7 +138,7 @@ class ResearchTests(unittest.TestCase):
         self.dirty = True
         with self.assertRaisesRegex(ValueError, "clean checkout"):
             self.prepare()
-        self.assertFalse((self.repo / ".internal").exists())
+        self.assertFalse((self.repo / ".local").exists())
 
     def test_failure_cannot_win_and_cached_calls_do_not_inflate_accepted_inputs(self):
         self.prepare()

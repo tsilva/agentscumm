@@ -2,7 +2,7 @@
 
 `round.json` pins the clean AgentSCUMM commit, origin, Queen provider SHA-256,
 initial mode, laundry predicate, deadline, common context, and up to three strategy
-snapshots. Trials are siblings under `.internal/flight-of-the-amazon-queen/`,
+snapshots. Trials are siblings under `.local/flight-of-the-amazon-queen/`,
 matching Play Game storage. Each has a fresh profile. The helper starts no games.
 
 The primary score is **submitted primitive steps in unique accepted requests**,

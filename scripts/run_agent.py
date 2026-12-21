@@ -32,7 +32,7 @@ def snapshot(repo, work, destination, game=None, run_id=None):
     manifest = work / 'run.json' if work else None
     if manifest is None or not manifest.exists():
         return None  # Historical exports cannot borrow today's package version.
-    if any(path.is_symlink() for path in [manifest, *manifest.parents]) or not manifest.is_relative_to(Path(repo).resolve() / '.internal'):
+    if any(path.is_symlink() for path in [manifest, *manifest.parents]) or not manifest.is_relative_to(Path(repo).resolve() / '.local'):
         raise ValueError('Agent provenance must come from the owning working run')
     working = json.loads(manifest.read_text())
     identity = working.get('agent')
