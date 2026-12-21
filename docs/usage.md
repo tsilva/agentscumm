@@ -6,32 +6,27 @@ Run commands from the repository root. For installation and a first playthrough,
 
 On macOS, install Xcode Command Line Tools if needed (`xcode-select --install`). The first spectator launch compiles a small AppKit/WebKit app and converts `macos/AppIcon.png` into its Dock icon, without additional npm dependencies. Later launches reuse the built app. You can build it ahead of time with `pnpm build:macos`, which prints the `.app` path. Launch it through MCP so it receives the active spectator session; the bundle is not a standalone game launcher. The app also appears in Command-Tab. Its window title includes the app, running game and instance, such as **AgentSCUMM - Flight of the Amazon Queen [agent-a]**. Closing its window or choosing **Quit AgentSCUMM** closes only the spectator; closing the MCP server terminates both the game and spectator. If the native build fails, the game remains available through MCP and `status` reports `viewerError`.
 
-To register without automatically opening a window:
+## Connect to ScummBench
 
-```sh
-codex mcp add agentscumm -- node "$PWD/src/index.js" --no-viewer
-```
-
-`node src/index.js` launches the mandatory ScummBench MCP gateway. The globally installed editable `scummbench` command is required. Its internal AgentSCUMM backend is not a supported direct entry point. Its stdout is reserved for MCP protocol messages. It does not launch a game until a client calls `session` with `operation: "start"`.
-
-Starting a game automatically creates a ScummBench session. The launcher
-supplies AgentSCUMM's package name, version and Git revision. No separate
-benchmark command or agent flag is needed. Inspect `status.scummbench` for the
-run ID and open `scummbench dashboard` to review results. Reusing an active
-game keeps its run ID. Closing the viewer alone leaves the game open.
+Register the local HTTP endpoint once with `codex mcp add agentscumm --url http://127.0.0.1:47833/mcp`.
+Run `scummbench dashboard` before connecting Codex. Keep the process running.
+The server starts a game only on `session(operation="start")`. Check the
+benchmark ID and the agent's package version and clean Git commit in
+`status.scummbench` after launch. Reusing the game preserves that identity.
+Closing the spectator preserves the game. Closing the game finalizes the meter.
 
 ### Automatic session costs
 
-Use one Codex thread per active game. The launcher reads the local Codex
-rollout for `CODEX_THREAD_ID` under `CODEX_HOME` (default `~/.codex`). If the
-MCP host strips the thread ID, use the `preflight_scope` and `play_scope`
-from working-run preparation as the respective `session` start `run_id` values.
+Use one Codex thread per active game. Use the working manifest's
+`preflight_scope` and `play_scope` as the respective start `run_id` values.
+ScummBench's local collector reads the exact bound rollout under
+`CODEX_HOME` (default `~/.codex`).
 The helper saves a private thread binding under `.local/usage-scopes/`.
 A resume refreshes the binding and retains the original play scope.
 
-The launcher takes a baseline on start, checks response IDs and cumulative
+The collector takes a baseline on start, checks response IDs and cumulative
 token counts, and sends new calls with normal MCP requests. Only model,
-service tier and token counts go into the usage records. The launcher does
+service tier and token counts go into the usage records. The collector does
 not forward the thread, prompts, local paths or response IDs for accounting.
 Close the session normally to collect the last delta. All recorded responses
 in that thread between start and close count, including unrelated work.
@@ -42,9 +37,9 @@ processing when the tier is absent. Its local price override still works.
 The dashboard shows API-equivalent USD, excluding unmeasured tool costs
 and taxes. Missing or inconsistent telemetry, an unsupported price or an
 interrupted session leaves the total unknown. No manual usage tool is needed.
-Reconnect the MCP host once after updating the launcher itself.
+A new game reads the current committed agent version without a dashboard restart.
 
-ScummBench records games even while the dashboard is closed. Open the loopback
+Keep the dashboard process running for HTTP sessions. Its browser tab can close. Open the loopback
 URL printed by the dashboard command to see each game's progress and cost.
 
 New ScummBench connections include a supervisor that keeps MCP connected while
@@ -60,7 +55,7 @@ for recovery and scope limits.
 
 ### Query native game state
 
-Start the MCP server with `node src/index.js --telemetry` and point `--base-url`
+Start the MCP server with `scummbench mcp --player-dir "$PWD" -- --telemetry` and point `--base-url`
 at a ScummWEB build with the telemetry query API. AgentSCUMM requests
 `?telemetry=1` when launching a game through `session`.
 Call the read-only `telemetry` tool with its `session_id` to get the detected
@@ -92,7 +87,7 @@ game. For example, Queen's hotel laundry/downstairs room is room 71 in the
 supported engine build:
 
 ```sh
-node src/index.js --instance laundry-trial \
+scummbench mcp --player-dir "$PWD" -- --instance laundry-trial \
   --evaluation-log /absolute/trial/variables.jsonl \
   --result-file /absolute/trial/result.json \
   --telemetry-ms 250 \
@@ -200,23 +195,27 @@ tail -F /absolute/run/variables.jsonl | jq --unbuffered -c 'select(.progress) | 
 
 ## Parallel instances
 
-Give each agent a separate stdio MCP server process. With no storage options, each process automatically gets a unique instance ID and persistent data directory at `.agentscumm/instances/<instance-id>/`. Agents can play the same game or different games concurrently. Each instance has its own browser profile, saves/cache, action queue, request cache, frame history, loopback spectator endpoint and spectator window. Closing or restarting one server leaves the others running. Each process still owns one active game; sharing one MCP connection does not create independent games.
+Use a separate MCP connection per game. Dashboard clients share an HTTP endpoint.
+Each gets a separate supervised worker, profile, history and usage cursor.
+Use the same play scope to continue after reconnecting. End the old connection
+before reusing its locked profile. To run without the dashboard, register
+`scummbench mcp --player-dir "$PWD" -- --no-viewer` as a stdio command instead.
 
 For repeatable experiments and save recovery, configure each agent's MCP launcher with a distinct name:
 
 ```sh
 # Agent A's MCP server command
-node src/index.js --instance agent-a
+scummbench mcp --player-dir "$PWD" -- --instance agent-a
 
 # Agent B's MCP server command, in a separate client process
-node src/index.js --instance agent-b
+scummbench mcp --player-dir "$PWD" -- --instance agent-b
 ```
 
 Names contain 1–64 lowercase letters, digits, hyphens or underscores and must start with a letter or digit. Named profiles live at `.agentscumm/instances/<name>/`. Reusing the same name after the server exits preserves its saves/cache; use `session(operation="start", mode="continue")` to request game-supported recovery. A restart without `--instance` or `--data-dir` creates a fresh profile. To reuse an automatically allocated profile, supply its full `status.instanceId` as `--instance` on the next launch.
 
 `status` reports `instanceId`, `instanceLabel`, `serverPid` and the absolute `dataDir`, including before a game starts. Spectator titles show the instance name or a short generated label so simultaneous runs of the same game can be distinguished. Session IDs and action request caches remain specific to their owning server. Use each agent's own MCP connection for every call.
 
-An explicit `--data-dir PATH` continues to use exactly that directory. It is mutually exclusive with `--instance`. For saves created by earlier AgentSCUMM versions in the original shared default directory, launch with `--data-dir .agentscumm`. The local Play Game client already passes a run-specific `--data-dir`; use a different run directory for each concurrent agent. Never copy or delete an in-use profile.
+An explicit `--data-dir PATH` continues to use exactly that directory. It is mutually exclusive with `--instance`. For saves created by earlier AgentSCUMM versions in the original shared default directory, launch with `--data-dir .agentscumm`. These flags apply to standalone stdio. The dashboard manages its own profiles. Never copy or delete an in-use profile.
 
 An ownership guard rejects a second game launch against a live instance's data directory and reports an explicit error without closing the owner. The guard lasts until server shutdown, including while its game session is closed. Dead-process ownership records are reclaimed on the next launch. Chromium's own profile locks are also preserved. Use distinct names or directories for concurrent servers, including servers running older versions that lack the guard.
 
@@ -245,7 +244,7 @@ To bootstrap a Chromium profile at server startup, pass the directory containing
 your ScummVM game ZIPs:
 
 ```sh
-node src/index.js --instance my-library --import-games "/path/to/ScummVM games"
+scummbench mcp --player-dir "$PWD" -- --instance my-library --import-games "/path/to/ScummVM games"
 ```
 
 The launcher finds up to 256 ZIPs recursively and skips hidden entries and nested

@@ -17,8 +17,8 @@ test('parallel stdio servers isolate profiles, input, history, viewers and shutd
   async function connect(extraArgs = []) {
     const client = new Client({ name: 'parallel-test', version: '1.0' });
     clients.push(client);
-    await client.connect(new StdioClientTransport({ command: process.execPath,
-      args: ['src/index.js', '--no-viewer', '--base-url', fixture.url, ...extraArgs] }));
+    await client.connect(new StdioClientTransport({ command: 'scummbench',
+      args: ['mcp', '--', '--no-viewer', '--base-url', fixture.url, ...extraArgs] }));
     return async (name, args = {}) => client.callTool({ name, arguments: args });
   }
   const json = result => JSON.parse(result.content[0].text);

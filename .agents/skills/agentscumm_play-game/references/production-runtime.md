@@ -9,7 +9,7 @@ replace the local mechanical driver. ScummBench launches the local
 `SCUMMWEB_DIR` or `scummbench mcp --scummweb PATH -- ...`.
 
 `https://scummbench.tsilva.eu` serves the results explorer. The current gateway
-supports local stdio MCP, not a hosted gameplay connection at that URL. Its web
+supports local dashboard HTTP and standalone stdio MCP. Its web
 deployment does not establish which gateway code executes locally. Keep its
 actual installation clean and committed, or use a separate clean installation
 pinned to a full commit. A non-Git package without verifiable startup commit
@@ -26,18 +26,12 @@ An absent clean installation is a setup blocker, not a request to commit the
 development checkout. Dependency installation follows the normal supply-chain
 policy; never share mutable source files with the dirty checkout.
 
-For a new Codex MCP registration, the supported selection is:
-
-```sh
-codex mcp add agentscumm --env SCUMMWEB_DIR=/absolute/installed/scummweb -- \
-  node "$PWD/src/index.js" --base-url https://scummweb.tsilva.eu
-```
-
-Run that initial-registration example from AgentSCUMM. For an existing connection,
-preserve all existing arguments, approved service routing, environment bindings,
-instance/data directory and saves; change only the selected driver/origin.
-AgentSCUMM forwards arguments after ScummBench's separator, so `--scummweb`
-cannot be passed through its `src/index.js`; use `SCUMMWEB_DIR` there.
+For dashboard MCP, configure the local ScummBench checkout's ignored
+`.local/dashboard.json` with absolute `scummweb` and `playerDir` paths and
+the selected `baseUrl`. The defaults use sibling checkouts and Production.
+For headless stdio use `scummbench mcp --player-dir "$PWD" --scummweb /absolute/installed/scummweb -- --base-url https://scummweb.tsilva.eu`.
+Preserve existing service routes, profiles, scopes and saves. Never interrupt
+other games to change shared settings.
 
 Changing the driver directory requires host reconfiguration/reconnection;
 `mcp_runtime(operation="reload")` reloads the existing selection and cannot

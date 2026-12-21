@@ -27,7 +27,9 @@ From the repository root
 ```sh
 pnpm install --frozen-lockfile
 pnpm browser:install
-codex mcp add agentscumm -- node "$PWD/src/index.js"
+# Register once, then start the dashboard before opening Codex.
+codex mcp add agentscumm --url http://127.0.0.1:47833/mcp
+scummbench dashboard
 ```
 
 Start a game only after the mediation check reports `status.scummbench.mediated: true`.

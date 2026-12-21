@@ -176,13 +176,13 @@ def init_round(repo, args, probe=probe_provider):
         trial = Path(item["directory"])
         (trial / "strategy.md").write_bytes(content)
         (trial / "common-context.md").write_bytes(common)
-        server_args = [str(repo / "src/index.js"), "--data-dir", str(trial / "browser"),
+        server_args = ["mcp", "--player-dir", str(repo), "--", "--data-dir", str(trial / "browser"),
                        "--run-id", str(uuid.uuid4()), "--base-url", provider["origin"],
                        "--evaluation-log", str(trial / "variables.jsonl"),
                        "--result-file", str(trial / "result.json"), "--telemetry-ms", "250",
                        "--stop-condition", json.dumps(CONDITION, separators=(",", ":"))]
         write_json(trial / "codex-args.json", ["--ignore-user-config", "--ephemeral", "--json", "-c",
-                   f'mcp_servers.agentscumm={{command="node", args={json.dumps(server_args, ensure_ascii=False)}, '
+                   f'mcp_servers.agentscumm={{command="scummbench", args={json.dumps(server_args, ensure_ascii=False)}, '
                    'required=true, tool_timeout_sec=60}'])
     return {"round_directory": str(round_dir), "trials": round_data["trials"],
             "state": "prepared", "players_started": False}

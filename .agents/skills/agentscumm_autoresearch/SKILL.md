@@ -110,7 +110,7 @@ tracked files. Record the returned agent IDs against their trials. Do not send
 gameplay hints mid-trial.
 
 Include the worker contract's Codex launch example in each dispatch. Each
-trial's `codex-args.json` configures the AgentSCUMM stdio server in its own
+trial's `codex-args.json` configures the ScummBench stdio gateway in its own
 Codex process. Require a successful `status` response through that connection
 before gameplay. The server arguments include this endpoint:
 

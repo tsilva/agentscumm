@@ -18,10 +18,10 @@ const saveImage = async (result, name) => {
   await writeFile(path.join(evidence, name), Buffer.from(image.data, 'base64'));
 };
 try {
-  await client.connect(new StdioClientTransport({ command: process.execPath, cwd: root,
-    args: ['src/index.js', '--data-dir', dataDir] }));
+  await client.connect(new StdioClientTransport({ command: 'scummbench', cwd: root,
+    args: ['mcp', '--', '--data-dir', dataDir] }));
   assert.deepEqual((await client.listTools()).tools.map(tool => tool.name).sort(),
-    ['act', 'benchmark_usage', 'library', 'list_games', 'mcp_runtime', 'observe', 'session', 'status']);
+    ['act', 'library', 'list_games', 'mcp_runtime', 'observe', 'session', 'status']);
   const launched = info(await call('session', { operation: 'start' }));
   let status;
   for (let attempt = 0; attempt < 15; attempt++) {

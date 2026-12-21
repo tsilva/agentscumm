@@ -125,9 +125,10 @@ class ResearchTests(unittest.TestCase):
             codex_args = research.read_json(trial / "codex-args.json")
             self.assertIn("--ephemeral", codex_args)
             config = tomllib.loads(codex_args[codex_args.index("-c") + 1])["mcp_servers"]["agentscumm"]
-            self.assertEqual(config["command"], "node")
+            self.assertEqual(config["command"], "scummbench")
             self.assertTrue(config["required"])
             args = config["args"]
+            self.assertEqual(args[:4], ["mcp", "--player-dir", str(self.repo), "--"])
             self.assertEqual(Path(args[args.index("--data-dir") + 1]), trial / "browser")
             self.assertNotIn("--no-viewer", args, "Every trial must retain the server's visible spectator default")
             self.assertEqual(json.loads(args[args.index("--stop-condition") + 1]), research.CONDITION)

@@ -212,7 +212,7 @@ test('launcher accepts a variable-only provider and keeps receipts and telemetry
   const fixture = await startFixture({ evaluation: 'game_variables_only' });
   const directory = await mkdtemp(path.join(tmpdir(), 'agentscumm-launcher-'));
   const resultFile = path.join(directory, 'result.json');
-  const child = spawn(process.execPath, ['src/index.js', '--no-viewer', '--base-url', fixture.url,
+  const child = spawn('scummbench', ['mcp', '--', '--no-viewer', '--base-url', fixture.url,
     '--data-dir', path.join(directory, 'browser'), '--stop-condition', JSON.stringify(variableCondition),
     '--evaluation-log', path.join(directory, 'evaluation.jsonl'), '--result-file', resultFile, '--telemetry-ms', '50'],
   { cwd: new URL('..', import.meta.url), stdio: ['pipe', 'pipe', 'pipe'] });
