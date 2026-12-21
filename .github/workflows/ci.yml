@@ -28,7 +28,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: tsilva/scummbench
-          ref: 335acbc12706049a1bc07a25f6e10fcabc5eca98
+          ref: c43b60554afa0922b9197646e3a6c1165f5577fc
           path: scummbench
           persist-credentials: false
       - name: Check out the ScummWEB backbone
