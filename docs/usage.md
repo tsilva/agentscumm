@@ -4,6 +4,18 @@ Run commands from the repository root. For installation and a first playthrough,
 
 ## Spectator setup
 
+Open the URL printed by `scummbench dashboard` and select the game under **Live runs**.
+For a direct link, append `?watch=<run-id>` using `status.scummbench.run_id`.
+Dashboard games display only here. They report `status.scummbench.spectator` as
+`dashboard` and `viewerOpen` as false. Closing the tab leaves the game running.
+A missing feed does not affect gameplay.
+
+### Optional native spectator for standalone stdio
+
+Only standalone stdio supports `session(operation="open_viewer")` and
+`session(operation="close_viewer", session_id=...)`. The latter closes the
+window and preserves the game and history.
+
 On macOS, install Xcode Command Line Tools if needed (`xcode-select --install`). The first spectator launch compiles a small AppKit/WebKit app and converts `macos/AppIcon.png` into its Dock icon, without additional npm dependencies. Later launches reuse the built app. You can build it ahead of time with `pnpm build:macos`, which prints the `.app` path. Launch it through MCP so it receives the active spectator session; the bundle is not a standalone game launcher. The app also appears in Command-Tab. Its window title includes the app, running game and instance, such as **AgentSCUMM - Flight of the Amazon Queen [agent-a]**. Closing its window or choosing **Quit AgentSCUMM** closes only the spectator; closing the MCP server terminates both the game and spectator. If the native build fails, the game remains available through MCP and `status` reports `viewerError`.
 
 ## Connect to ScummBench
@@ -13,7 +25,7 @@ Run `scummbench dashboard` before connecting Codex. Keep the process running.
 The server starts a game only on `session(operation="start")`. Check the
 benchmark ID and the agent's package version and clean Git commit in
 `status.scummbench` after launch. Reusing the game preserves that identity.
-Closing the spectator preserves the game. Closing the game finalizes the meter.
+Closing the game finalizes the meter.
 
 ### Automatic session costs
 
@@ -176,7 +188,7 @@ Use the pinned runtime and game data when interpreting slot numbers.
 ### Story progress
 
 On a ScummWEB build that publishes a [map for the game and edition](https://github.com/tsilva/scummweb/blob/main/docs/game-progress.md#map-coverage),
-the spectator footer shows the story percentage and the next milestone.
+the dashboard displays story progress. In standalone mode the native spectator footer shows the story percentage and the next milestone.
 At 100%, it shows the percentage alone. The footer is outside game screenshots
 and MCP responses. Unmapped games and older builds keep ordinary play and
 explicit stop conditions available.
@@ -201,7 +213,9 @@ Use the same play scope to continue after reconnecting. End the old connection
 before reusing its locked profile. To run without the dashboard, register
 `scummbench mcp --player-dir "$PWD" -- --no-viewer` as a stdio command instead.
 
-For repeatable experiments and save recovery, configure each agent's MCP launcher with a distinct name:
+### Standalone stdio instances
+
+For repeatable experiments and save recovery, configure a distinct instance name for each stdio client.
 
 ```sh
 # Agent A's MCP server command
@@ -225,14 +239,14 @@ An ownership guard rejects a second game launch against a live instance's data d
 | --- | --- |
 | `list_games` | Lists known catalog slugs, intro-checkpoint support, and this instance’s imported games. Entries with `launchable: false` need a fixed crop. |
 | `library` | `operation="import"` accepts 1–256 absolute local ZIP `paths` and starts an asynchronous import job. Poll `operation="status"` for the site’s results. Close an active game before importing. |
-| `session` | Operations are `start`, `close`, `open_viewer`, and `close_viewer`. Start accepts `game` (default Flight of the Amazon Queen), `mode` (`skip_intro`, `beginning`, `continue`, default `skip_intro`), and `restart` (default false). It returns a session ID immediately and reuses the active game unless restart is explicit. `close` ends the game and clears history while preserving saves and cache. `close_viewer` requires the active `session_id` after startup and closes the read-only spectator while preserving the game and history. |
+| `session` | Dashboard operations are `start` and `close`. Start requires the prepared scope UUID in `run_id` and accepts `game` (default Flight of the Amazon Queen), `mode` (`skip_intro`, `beginning`, `continue`, default `skip_intro`), and `restart` (default false). It returns a session ID immediately and reuses the active game unless restart is explicit. `close` ends the game and clears history while preserving saves and cache. |
 | `status` | Checks renderer/runtime health and reports startup phase, connection, capture health, history coverage, spectator and recent actions. Optional `wait_ms` (0–25000, default 0) waits while loading; repeat until ready or an error. |
 | `observe` | Optional `source`: `fresh` (default), `frames`, or `history`. Fresh captures now, including loading/error screens. Frames requires `frame_ids` (1–8) and returns exact retained images in requested order. History accepts `seconds` (0.1–300, default 15), `count` (1–8, default 4), and optional `action_id`. Images report their source and original frame metadata; expired images are never replaced by fresh captures. |
 | `act` | Executes an ordered sequence and returns one final receipt with per-step outcomes and any explicitly requested screenshots. |
 
 Start with `session(operation="start", game="...")`, poll `status(wait_ms=10000)` while loading, then `observe()` and `act(...)`. Readiness means rendered startup content, which may still be a menu or intro. `status`, `observe`, and `list_games` are read-only tools, separate from session changes and input.
 
-The session and observation tools replace the former names: `launch_game` → `session(operation="start")`, `close_game` → `session(operation="close")`, `open_viewer` → `session(operation="open_viewer")`, `session_status` → `status()`, `wait_for_ready(timeout_ms=N)` → `status(wait_ms=N)`, `get_frame(frame_id=ID)` → `observe(source="frames", frame_ids=[ID])`, and `review(...)` → `observe(source="history", ...)`. The old tool names are not registered. Reconnect clients to a newly started server to discover the current schemas; changing source files does not update an already running server.
+The session and observation tools replace the former names: `launch_game` → `session(operation="start")`, `close_game` → `session(operation="close")`, `session_status` → `status()`, `wait_for_ready(timeout_ms=N)` → `status(wait_ms=N)`, `get_frame(frame_id=ID)` → `observe(source="frames", frame_ids=[ID])`, and `review(...)` → `observe(source="history", ...)`. The old tool names are not registered. Reconnect clients to a newly started server to discover the current schemas; changing source files does not update an already running server.
 
 Flight of the Amazon Queen is the default game. The MCP provides the interface; Codex handles gameplay through the Play Game skill below.
 
@@ -292,7 +306,7 @@ $agentscumm_play-game Flight of the Amazon Queen using interaction-ranking
 The skill records the selected instructions with the run and reuses them on resume
 unless you choose a different strategy.
 
-Codex launches the game, opens the spectator, and works toward its ending. It keeps free-form memory, screenshots, references, and other working data in ignored `.local/<game-id>/<run-id>/`. Discovery, planning, and memory stay outside the MCP. You can ask it to resume a prior run or stop at a chosen milestone; completion requires evidence from the game.
+Codex launches the game and works toward its ending. Watch the run in the ScummBench dashboard. It keeps free-form memory, screenshots, references, and other working data in ignored `.local/<game-id>/<run-id>/`. Discovery, planning, and memory stay outside the MCP. You can ask it to resume a prior run or stop at a chosen milestone; completion requires evidence from the game.
 
 The skill is stored in `.agents/skills/agentscumm_play-game/` and is discoverable in this repository. To expose this repository-owned skill globally on another machine, link that folder into the host's skill directory:
 
@@ -390,6 +404,8 @@ Periodic capture starts only when the game reaches `ready`, then runs independen
 
 Use `observe(source="history")` with `seconds` and `count`, then `observe(source="frames", frame_ids=[...])` for retained frame IDs. Frames carry timestamps, game/session IDs, and action/step associations. Buffer data stays in memory and expires. Changing or closing the game clears it. Cached action results retain their explicit captures even after rolling-buffer eviction.
 
+#### Standalone spectator window
+
 The viewer serves screenshots and status from a loopback HTTP endpoint, with a separate local sound toggle. Its window is separate from the hidden game, so viewer clicks, keyboard input, resizing, and closure cannot change game input or viewport dimensions. It displays the same game-only frames returned by MCP observations and action captures, using their screenshot-relative `displayBounds`. The spectator uses the same fixed rectangle as MCP screenshots and inputs. Notifications and game effects leave that rectangle in place. The native window follows the resulting aspect ratio as games, menus, or resolutions change and stays within the visible desktop. ScummWEB's web-player menu, exit, fullscreen, touch-control overlays, and cursor-grab prompt are hidden in the owned session. A compact footer shows **Actions:** followed by the number of accepted action sequences in the current game session. Each new `act` sequence counts once, including sequences that later fail; cached retries and rejected inputs do not increment it. The counter resets when a new game session starts and stays outside game screenshots. A **Sound off / Sound on** button sits at the bottom-right of the footer. Game sound is off by default for each new session; enabling it plays ScummVM audio on the machine running AgentSCUMM. The setting lasts for that game session, including reopening the spectator. Muting changes output gain without pausing the audio clock or issuing game input. Audio is not streamed to remote spectators or saved in frame history. There are no spectator headers or added letterboxing; full status remains available through MCP. Fresh images, explicit action captures, cached replay, and visual history share this crop and coordinate space. On macOS, AppKit keeps the resizable content area at the game's aspect ratio and owns the window title and Dock icon, while a WebKit view with an ephemeral data store displays the game-only spectator page. Other platforms use a separate Chromium app window. The viewer exposes no game-input endpoint; its same-origin sound endpoint only changes local audio output.
 
 ### Loading, recovery, and storage
@@ -418,4 +434,4 @@ CLI options:
 | `--import-games DIR` | Omitted: skip startup import; otherwise recursively import local game ZIPs into this profile |
 | `--import-only` | Omitted: keep the MCP server running; with `--import-games`, report results and exit |
 | `--base-url` | `https://scummweb.tsilva.eu`; override for a compatible development instance |
-| `--no-viewer` | Disable automatic spectator-window opening; its read-only URL remains available |
+| `--no-viewer` | Disable automatic window opening for standalone stdio. Dashboard workers always use this flag and keep the frame URL private. |

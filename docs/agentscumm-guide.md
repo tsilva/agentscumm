@@ -2,7 +2,7 @@
 
 ## Quick start
 
-Requires **Node.js 22+**, **pnpm 10**, and a graphical desktop. On macOS, also install Xcode Command Line Tools (`xcode-select --install`) for the native spectator.
+Requires **Node.js 22+**, **pnpm 10**, and a graphical desktop.
 
 Install the editable [ScummBench](https://github.com/tsilva/scummbench) checkout first with `uv tool install --editable /path/to/scummbench --exclude-newer "24 hours"`. Every AgentSCUMM launch requires ScummBench and an installed ScummWEB checkout. The dependency direction is AgentSCUMM → ScummBench MCP → ScummWEB backbone. Sibling checkouts resolve automatically; other layouts set `SCUMMWEB_DIR`. See [backbone setup](../../scummweb/docs/agent-backbone.md).
 
@@ -28,16 +28,16 @@ Before gameplay, the skill synchronizes the current branch and verifies that the
 
 AgentSCUMM can launch games with a [fixed screenshot crop](usage.md#tools). Flight of the Amazon Queen and Elvira II are configured.
 
-The game loads, a read-only spectator opens, and Codex starts playing toward the ending. You can request a milestone, pause, or resume a saved run. Closing the spectator leaves the game running; closing the MCP server ends the active session. Recovery depends on saves made inside the game.
+Open the URL printed by `scummbench dashboard` and select the game under **Live runs**. Codex plays toward the ending. You can request a milestone, pause, or resume a saved run. Closing the tab leaves the game running. Keep the dashboard process and MCP connection alive during play. Recovery depends on saves made inside the game.
 
-Run multiple agents in parallel by giving each its own MCP server process. Servers automatically isolate their game profiles, logs, history, and spectators. Use `--instance agent-a` and `--instance agent-b` for named profiles that retain saves across server restarts; see [parallel instances](usage.md#parallel-instances).
+Each agent needs a separate MCP connection. They share the dashboard, which isolates profiles, logs and history. Use the short run ID to distinguish games with the same title. See [parallel instances](usage.md#parallel-instances) for standalone options.
 
-The first macOS spectator launch builds its native app automatically. For setup alternatives, global skill installation, and troubleshooting, see [usage and controls](usage.md).
+For setup alternatives, global skill installation, and troubleshooting, see [usage and controls](usage.md).
 
 ## What it does
 
 - **Observe and act:** inspect screenshots, issue clicks and keys, and review recent frames when an animation or dialogue is missed.
-- **Follow the game:** watch a separate spectator that cannot send inputs or change the agent's screenshot coordinates.
+- **Follow the game:** watch in the read-only ScummBench dashboard without affecting the agent's input or screenshot coordinates.
 - **Preserve progress:** keep free-form memory and evidence, then queue a verified run archive and ScummBench benchmark entry after confirmed completion.
 
 Walkthroughs are allowed unless you request unaided play. A finished tool call does not establish puzzle success; game completion requires visible ending evidence.
