@@ -108,9 +108,26 @@ and limits. Stop a batch at any choice that needs visual feedback.
 | `["w",ms]` | Advance virtual time for movement or dialogue |
 | `["s"]` | Observe without advancing time |
 
-Read images and `unchanged` markers in order. A trailing capture is the
-final view. A lone capture always returns an image. If `menuOpen` is true,
-inspect the preview and click the desired icon or press Escape.
+Every successful batch returns the final view automatically. Read images
+and `unchanged` markers in order. If `menuOpen` is true, inspect the preview
+and choose an icon or press Escape. A lone capture always returns an image.
+
+## Choose when to look
+
+- Start with the opening or latest final view. Act directly on clear targets.
+  Hover to resolve ambiguity. Combine a known verb and its target
+  when no feedback is needed between them.
+- Default to **zero explicit screenshots** per turn. For a known action
+  followed by movement, send the input and one wait together, for example
+  `act({actions: [["mc", x, y], ["w", 1500]]})`. Adapt the wait to observed
+  timing. Skip it for instant feedback and stay short near timed choices.
+  If still busy, wait for the remaining animation without repeating input.
+- Avoid polling with alternating waits and screenshots. Reserve `["s"]` for
+  an intermediate state you need, such as a hover label that the next
+  move replaces. Never append it just to see the result. Reuse returned
+  images for notes. If the final view answers the question, move on.
+- Count images and model calls too. A history request can cost more than
+  one extra capture. Avoid reviewing a turn you already understood.
 
 Never replay uncertain input. After a lost reply, check the original session
 and call `session(operation="recover")` before more actions. Inspect the result
@@ -118,24 +135,23 @@ and a fresh capture. A partial failure confirms only the completed prefix.
 
 ## Review recent gameplay
 
-Check for both the built-in `observe` tool and `history` in the session
-response. Without both, use ordinary `act` captures and short waits.
-With history, read the trailing JSON after the captures. The first gesture
-starts at `turn_start_ms`. Each `action_end_ms` entry ends one gesture and
-starts the next. These are actual virtual times since the opening image.
-Screenshots can share a timestamp. Check status for fresh bounds if needed.
+Use history only for missing evidence that could change the next decision,
+such as vanished dialogue or an unclear transition. Without both `observe`
+and session `history`, use short waits and targeted captures for transient
+text. History reads freeze the game. Waits advance it and can evict frames.
 
-Use the final image for current choices. When a line vanished or a transition
-was unclear, inspect the interval around that action before sending more
-input. Reading history leaves the live game parked. Only act on targets
-confirmed in the current view. A wait advances time and can evict old frames.
+Use the trailing `act` timing. The first gesture starts at `turn_start_ms`.
+Each `action_end_ms` entry ends one gesture and starts the next. Times are virtual
+milliseconds since the opening image and can repeat. Stay within
+`earliest_ms` and `now_ms`. Only act on targets in the current view.
+Use `observe({})` if you lack that view.
 
-- For text, start with a short PNG sequence such as
-  `observe({from_ms: 4200, to_ms: 7200, fps: 2, format: "frames"})`.
-  Substitute actual times within `earliest_ms` and `now_ms`. The end is
-  exclusive. Match each image to its `sample_ms` and record readable lines
-  in order. Narrow the interval and increase to at most 8 FPS for brief text.
-  Use `observe({at_ms: 4650})` for one frame or `observe({})` for the live view.
+- If you know when to look, request one frame, e.g. `observe({at_ms: 4650})`.
+  Otherwise start with 2–4 images at 1–2 FPS around the relevant action,
+  e.g. `observe({from_ms: 4200, to_ms: 6200, fps: 2, format: "frames"})`.
+  The end is exclusive. Read lines in `sample_ms` order. Extend into unseen
+  time for longer dialogue. Only resample a missing brief line in a narrow
+  gap at up to 8 FPS. Stop once the question is answered.
 - For motion, request the same range with `format: "video"` when the client
   and model can inspect an embedded MP4. Confirm you can see the action.
   A resource URI, base64 string, timestamps or a tool success alone cannot
