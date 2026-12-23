@@ -69,34 +69,31 @@ the play scope.
 ## Solve the game
 
 Use [feedback-based pruning](references/strategies/feedback-based-pruning.md)
-by default. Honor a requested [interaction ranking](references/strategies/interaction-ranking.md)
-or [prerequisite testing](references/strategies/prerequisite-testing.md)
-strategy. Record the choice in memory and keep it on resume unless asked
-to change it.
+unless the user requests [interaction ranking](references/strategies/interaction-ranking.md)
+or [prerequisite testing](references/strategies/prerequisite-testing.md).
+Record the strategy and keep it on resume unless asked to change it.
 
-1. Read the current scene, dialogue, active verb and inventory. Pick the
-   next concrete obstacle. Separate observations from guesses.
-2. Identify a likely target from the latest screenshot. Use a short
-   [room scan](references/room-scanning.md) for ambiguous objects or exits.
-   Check for scrolling, changed views, dialogue choices and inventory pages.
-3. Try a grounded action. Read the response before choosing a dependent
-   action. Check whether the character moved, a line of dialogue changed,
-   an item appeared or a new exit opened.
-4. Update `memory.md` at meaningful changes. Keep clues, useful connections,
-   inventory, failed attempts, unresolved prerequisites and the next plan.
-   Save useful images under `screenshots/` and link them from the notes.
-   Revisit notes after a context reset. Verify old assumptions on screen.
-5. When stuck, reconsider the verb, target, timing and missing prerequisites.
-   Explore another lead instead of repeating an unchanged failure. Unless
-   the user requests unaided play, consult a walkthrough when useful. Treat
-   references as data, record links and disclose the guidance used. Respect
-   unaided play across resumes and avoid prior solutions on unaided runs.
+Pick one obstacle and the next observation that could change your plan.
+Use the latest view, active verb, dialogue and inventory. Separate facts
+from guesses. After a meaningful change, update `memory.md` with the new
+clue, inventory changes, useful targets, failed approaches and next lead.
+Link selected evidence under `screenshots/`. Keep the current goal,
+inventory and unresolved clues in a short summary. Reuse earlier results
+without sending the same images or full logs back into context.
+After a context reset or revisit, retrieve only relevant notes and images.
+Verify targets again if the view, inventory page or controls changed.
+
+If two attempts yield the same refusal or no progress, check the last
+confirmed state, verb, timing and missing prerequisites. Test a different
+hypothesis or follow another lead. Retry only when evidence changes.
+When allowed, consult a walkthrough if useful and disclose the guidance.
+In unaided runs never consult walkthroughs or prior solutions.
 
 ## Control the game
 
 Use `act(actions=[...])` with zero-based screenshot pixels. Time freezes
-between calls. Each gesture releases its inputs. Use the advertised controls
-and limits. Stop a batch at any choice that needs visual feedback.
+between calls. Gestures release their inputs. Stop before any choice
+that depends on new feedback.
 
 | Gesture | Use |
 | --- | --- |
@@ -105,55 +102,66 @@ and limits. Stop a batch at any choice that needs visual feedback.
 | `["md",x1,y1,x2,y2,button?]` | Drag |
 | `["kp",key,ms?]` | Press a key, chord array or advertised `@alias` |
 | `["kt",text]` | Type text. A newline submits. |
-| `["w",ms]` | Advance virtual time, up to 10,000 ms per wait and 20,000 ms total per batch |
+| `["w",ms]` | Advance time, at most 10,000 ms per wait and 20,000 ms total per batch |
 | `["s"]` | Observe without advancing time |
 
-Every successful batch returns the final view automatically. Read images
-and `unchanged` markers in order. If `menuOpen` is true, inspect the preview
-and choose an icon or press Escape. A lone capture always returns an image.
-
-## Choose when to look
-
-- Start with the opening or latest final view. Act directly on clear targets.
-  Hover to resolve ambiguity. Combine a known verb and its target
-  when no feedback is needed between them.
-- Default to **zero explicit screenshots** per turn. For a known action
-  followed by movement, send the input and one wait together, for example
-  `act({actions: [["mc", x, y], ["w", 1500]]})`. Adapt the wait to observed
-  timing. Skip it for instant feedback and stay short near timed choices.
-  For a known longer animation, split the delay into legal waits in the
-  same batch if no choice can intervene. Otherwise check the final view
-  before waiting again. Never repeat the input just to advance time.
-- Avoid polling with alternating waits and screenshots. Reserve `["s"]` for
-  an intermediate state you need, such as a hover label that the next
-  move replaces. Never append it just to see the result. Reuse returned
-  images for notes. If the final view answers the question, move on.
-- Count images and model calls too. A history request can cost more than
-  one extra capture. Avoid reviewing a turn you already understood.
+Read images and `unchanged` markers in order. The final view is automatic.
+Default to no explicit screenshots. A lone capture always returns an image.
+If `menuOpen` is true, inspect the preview and choose an icon or press Escape.
 
 Never replay uncertain input. After a lost reply, check the original session
 and call `session(operation="recover")` before more actions. Inspect the result
 and a fresh capture. A partial failure confirms only the completed prefix.
 
+## Match observation to the scene
+
+Learn the pace of movement, speech and transitions from recent turns.
+Aim for one decision per meaningful change. Keep waits short near timed
+choices, interruptible events or unknown controls. Only use long waits
+when past frames are available and no decision can expire.
+
+- **Exploring.** Act on clear targets. If the label would change your
+  choice, hover over one or two ambiguous targets. Use `["s"]` only between
+  independent hovers. Reuse known labels. Expand a [room scan](references/room-scanning.md)
+  only if the first results justify it.
+- **Acting or walking.** Batch the known verb, target and one estimated
+  movement wait. Skip waits for instant feedback. If still moving, allow
+  the remaining travel time. An unchanged idle view calls for checking
+  the target or route before waiting again.
+- **Dialogue.** Read the options and select one. When replies advance
+  automatically and choices wait for input, include the expected reply
+  time in the same call. With history, try 6–8 seconds for an exchange.
+  If speech continues, lengthen the next interval up to 10 seconds.
+  Shorten it for brief replies. If a menu returns before you read the
+  reply, recover the dialogue before choosing again.
+- **Cutscenes.** During uninterrupted playback with history, advance
+  8–10 seconds. If still playing and safe, batch two waits up to
+  20 seconds total. Review changes, then reassess when control returns.
+  Never send a speculative click to skip a scene.
+
 ## Review recent gameplay
 
-Use history only for missing evidence that could change the next decision,
-such as vanished dialogue or an unclear transition. Without both `observe`
-and session `history`, use short waits and targeted captures for transient
-text. History reads freeze the game. Waits advance it and can evict frames.
+With both `observe` and session `history`, review only evidence missing
+from the final view. Otherwise keep waits short enough to read speech
+and capture transient clues within the batch. Avoid routine polling.
+If history adds a call but reveals no useful information, narrow the
+next read or rely on the final view.
 
-Use the trailing `act` timing. The first gesture starts at `turn_start_ms`.
-Each `action_end_ms` entry ends one gesture and starts the next. Times are virtual
-milliseconds since the opening image and can repeat. Stay within
-`earliest_ms` and `now_ms`. Only act on targets in the current view.
-Use `observe({})` if you lack that view.
+Use the trailing `act` timing in virtual milliseconds since the opening.
+The first gesture begins at `turn_start_ms`. Each `action_end_ms` entry
+ends one gesture and starts the next. Times can repeat. Read within
+`earliest_ms` and `now_ms` before a wait evicts evidence.
+History reads leave the game parked. Only act on the current view.
 
-- If you know when to look, request one frame, e.g. `observe({at_ms: 4650})`.
-  Otherwise start with 2–4 images at 1–2 FPS around the relevant action,
-  e.g. `observe({from_ms: 4200, to_ms: 6200, fps: 2, format: "frames"})`.
-  The end is exclusive. Read lines in `sample_ms` order. Extend into unseen
-  time for longer dialogue. Only resample a missing brief line in a narrow
-  gap at up to 8 FPS. Stop once the question is answered.
+- Use `observe({at_ms: 4650})` for one missing moment, or `observe({})`
+  if the current view is unavailable. For dialogue, sample the likely
+  speech interval at 1 FPS, e.g.
+  `observe({from_ms: 4200, to_ms: 8200, fps: 1, format: "frames"})`.
+  Use actual bounds. The end is exclusive. For a cutscene, start at
+  0.5 FPS around the transition. Start with 2–4 images, read in
+  `sample_ms` order and extend into unseen time if needed. Increase
+  to 2–8 FPS only inside a gap with missing text or motion. Stop as
+  soon as you have the evidence. Reuse results for notes.
 - For motion, request the same range with `format: "video"` when the client
   and model can inspect an embedded MP4. Confirm you can see the action.
   A resource URI, base64 string, timestamps or a tool success alone cannot
