@@ -105,7 +105,7 @@ and limits. Stop a batch at any choice that needs visual feedback.
 | `["md",x1,y1,x2,y2,button?]` | Drag |
 | `["kp",key,ms?]` | Press a key, chord array or advertised `@alias` |
 | `["kt",text]` | Type text. A newline submits. |
-| `["w",ms]` | Advance virtual time for movement or dialogue |
+| `["w",ms]` | Advance virtual time, up to 10,000 ms per wait and 20,000 ms total per batch |
 | `["s"]` | Observe without advancing time |
 
 Every successful batch returns the final view automatically. Read images
@@ -121,7 +121,9 @@ and choose an icon or press Escape. A lone capture always returns an image.
   followed by movement, send the input and one wait together, for example
   `act({actions: [["mc", x, y], ["w", 1500]]})`. Adapt the wait to observed
   timing. Skip it for instant feedback and stay short near timed choices.
-  If still busy, wait for the remaining animation without repeating input.
+  For a known longer animation, split the delay into legal waits in the
+  same batch if no choice can intervene. Otherwise check the final view
+  before waiting again. Never repeat the input just to advance time.
 - Avoid polling with alternating waits and screenshots. Reserve `["s"]` for
   an intermediate state you need, such as a hover label that the next
   move replaces. Never append it just to see the result. Reuse returned
