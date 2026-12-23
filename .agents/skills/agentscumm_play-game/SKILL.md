@@ -78,24 +78,28 @@ unless the user requests [interaction ranking](references/strategies/interaction
 or [prerequisite testing](references/strategies/prerequisite-testing.md).
 Record the strategy and keep it on resume unless asked to change it.
 
-Work backward from the immediate obstacle. Name the missing condition
-in a few words, then choose an action whose result would change the plan.
-Make that choice as part of the next action, without a planning call.
+Work backward from the immediate goal. Pick the missing condition and a
+move that could satisfy it or reveal the next step. Do this as part of
+the action, without a planning call.
 
-- In a new scene, identify a few distinct things you could change. Look
-  beyond the most conspicuous obstacle. Try a plausible pickup, control
-  or route before describing scenery. If uncertain, compare two targets
-  in one hover survey. Learn the controls by doing useful work.
-- Follow the consequence of a change immediately. Check what became
-  accessible, what an item can do or which earlier condition it fits.
-  When an action reveals another object in the same place, examine the
-  new target before moving on.
-- If a prerequisite is missing, seek its source. Favor a new area or a
-  relevant conversation over testing unrelated items. Ask about the
-  obstacle first. A new fact may unlock a new response on the same topic.
-- Before backtracking for a side puzzle, check whether solving it would
-  advance the current goal. If the link is weak, try an unexplored route
-  or a new conversation first. Keep the side puzzle in your notes.
+- **New room.** First locate people and ways through the room, including
+  paths in the background. When safe, try a new route or ask about the
+  obstacle before searching every object. If a click only walks partway,
+  check for continued movement and aim at the far end of the path.
+  Keep a short list of unexplored routes for later.
+- **Blocked route.** Seek the missing prerequisite elsewhere. Before
+  backtracking, check untried exits and people in the current room.
+  Return for a side puzzle when there is a concrete link to your goal.
+  Revisit a dialogue topic when new information changes what you can say.
+- **Object puzzle.** Rank visible targets by the physical effect you
+  need and their position relative to the obstacle. Try a plausible
+  pickup or control. Follow what it reveals immediately. A blank hover
+  is inconclusive. For a strong candidate, test one other part of its
+  visible shape or use the intended verb directly before ruling it out.
+  Compare independent hovers in one call.
+- **Stalled search.** If the last few actions only identified scenery
+  or repeated refusals, take a different route, try another area of
+  the screen or talk to someone. Defer speculative item combinations.
 
 Use the latest view, active verb, dialogue and inventory. Separate facts
 from guesses. On meaningful changes, append clues, inventory changes,
@@ -110,10 +114,11 @@ After a context reset or revisit, retrieve only relevant notes and images.
 Verify targets again if the view, inventory page or controls changed.
 
 Apply refusals to the whole idea. Changing the verb, coordinates or item
-without new evidence still counts as the same attempt. If input may have
-been ignored, check the active verb, timing and target once. After two
-attempts without a new clue or state change, leave that obstacle. Test
-a different lead and return only when you can say what changed.
+without new evidence still counts as the same attempt. If speech or motion
+is still blocking input, allow it to finish before the next gesture.
+Check the active verb and target before correcting a confirmed miss.
+After two attempts without a new clue or state change, leave that
+obstacle. Return when you can say what changed.
 
 When allowed, consult a walkthrough if useful and disclose the guidance.
 In unaided runs never consult walkthroughs or prior solutions.
