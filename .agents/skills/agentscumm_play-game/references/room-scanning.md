@@ -17,29 +17,18 @@ For independent candidates in a stable view, submit one `act` containing repeate
 Example for two candidates. Use the active session and pick the coordinates from a fresh screenshot.
 
 ```json
-{
-  "session_id": "QZ7mK3tV2pA",
-  "request_id": "F4nRq8D1zUw",
-  "actions": [
-    { "type": "move", "x": 320, "y": 180 },
-    { "type": "wait", "ms": 200 },
-    { "type": "screenshot" },
-    { "type": "move", "x": 480, "y": 260 },
-    { "type": "wait", "ms": 200 },
-    { "type": "screenshot" }
-  ]
-}
+{"actions":[["m",120,80],["w",200],["s"],["m",200,110],["w",200],["s"]]}
 ```
 
-Respect the current schema limits: presently 32 steps, eight explicit screenshots, and a 20-second combined hold/wait budget. Use a small useful batch, not the maximum by default. Keep clicks and keys that might alter the scene outside a hover survey. Avoid edge positions that trigger scrolling unless that is the intended next operation. A batch cannot adapt to its intermediate images; end it before an action whose result determines the next target.
+Respect the current schema limits: presently 32 steps, eight explicit screenshots, and a 20-second wait budget. Use a small useful batch, not the maximum by default. Keep clicks and keys that might alter the scene outside a hover survey. Avoid edge positions that trigger scrolling unless that is the intended next operation. A batch cannot adapt to its intermediate images; end it before an action whose result determines the next target.
 
 ## Interpret the returned captures
 
-Read screenshot results from the ordered `steps` array. Entries with `frame_id` and `capture_ms` correspond to attached images in the same order. In the example, zero-based steps 2 and 5 produce the two images.
+Match each image or `unchanged` marker in order to the corresponding `["s"]`. In this example the first capture follows the hover at (120, 80) and the second follows (200, 110).
 
 Read the exact visible label and associate it with that group's pointer coordinates. Distinguish confirmed labels from visual guesses; a label identifies a target, not its correct verb, item, prerequisite or puzzle solution. Check that text has updated rather than carrying over from the previous hover. Repeated points yielding the same object label may be the same hotspot, not separate objects. If a label is absent or unclear, try a targeted adjustment or longer dwell only when useful; do not invent a name or enumerate every pixel.
 
-If the view changes during the batch, stop interpreting later coordinates against the old view and obtain a fresh observation. If the batch fails, use only steps and captures actually returned. Retry an uncertain response with the identical request ID and arguments to retrieve that attempt; use a new request ID for a changed survey.
+If the view changes during the batch, stop interpreting later coordinates against the old view and obtain a fresh observation. If the batch fails, use only steps and captures actually returned. If delivery is uncertain, check session status and capture a single fresh screenshot before continuing.
 
 ## Keep useful room knowledge
 

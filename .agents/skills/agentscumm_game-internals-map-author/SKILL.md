@@ -1,6 +1,6 @@
 ---
 name: agentscumm_game-internals-map-author
-description: Build, expand, or verify game internals maps in ScummWEB, using AgentSCUMM telemetry to verify them. Use for mapping native room IDs, variable slots, flags, object IDs, and milestones to a game's engine and edition.
+description: Build, expand, or verify game internals maps in ScummWEB, using ScummWEB telemetry to verify them. Use for mapping native room IDs, variable slots, flags, object IDs, and milestones to a game's engine and edition.
 ---
 
 # Author a game internals map

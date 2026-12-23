@@ -1,6 +1,6 @@
 # Evidence and scoring
 
-`round.json` pins the clean AgentSCUMM commit, origin, Queen provider SHA-256,
+`round.json` pins the clean AgentSCUMM commit, local checkout, Queen provider SHA-256,
 initial mode, laundry predicate, deadline, common context, and up to three strategy
 snapshots. Trials are siblings under `.local/flight-of-the-amazon-queen/`,
 matching Play Game storage. Each has a fresh profile. The helper starts no games.
@@ -9,8 +9,8 @@ The primary score is **submitted primitive steps in unique accepted requests**,
 from server `action-start.inputs` arrays. Count waits, screenshots, and trailing
 steps even when success interrupts a batch. Cached replay creates no new accepted
 request and is not charged again. Rejected calls and retries remain diagnostic
-client calls. A logical click/drag step counts once under the existing schema;
-the metric is not raw key/button events.
+client calls. Each tuple counts once. Press and release count separately, even
+when they form one click. Compare only trials using the same action schema.
 
 Use per-session server JSONL, not just the client response log: shutdown can
 interrupt the last reply. Check receipt session against the launch event. Reject
@@ -37,9 +37,9 @@ can be `completed` when background monitoring detects arrival after it returned;
 `stopped` is expected only when a batch was still active.
 Fresh-opening telemetry must show ready room 70 before the target.
 
-The helper refetches provider identity at scoring. A changed/unavailable runtime
+The helper rechecks local provider identity at scoring. A changed/unavailable runtime
 invalidates comparability. A Queen binary hash alone does not pin every game-data
-and configuration byte: use an immutable origin/build, retain source/runtime
+and configuration byte: use an immutable local build, retain source/runtime
 manifests, and freeze model/effort, assistance and common context. Dirty source
 provenance remains dirty. Report remaining environment-identity gaps honestly.
 
@@ -60,8 +60,8 @@ or speed evidence.
 The coordinator must also review player-facing briefs, strategies, dispatches,
 and supplied references against the mandatory generic-strategy boundary in
 SKILL.md. No solution hints or hardcoded gameplay recipes are permitted, even
-when shared equally. Require recorded visible-spectator verification for each
+when shared equally. Require recorded ScummBench feed verification for each
 trial. The scoring helper verifies mechanical evidence, not semantic hint
-absence or visible-window compliance; a mechanical success alone does not pass
+absence or feed availability; a mechanical success alone does not pass
 these protocol checks. Preserve raw scores for a nonconforming trial, document
 the deviation, and exclude it from the final generic-strategy ranking.

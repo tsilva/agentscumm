@@ -37,7 +37,9 @@ AGENT_SPEC.loader.exec_module(AGENT)
 MIMES = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif"}
 DATA_URL = re.compile(r"^data:(image/[a-zA-Z0-9.+-]+);base64,(.*)$", re.DOTALL)
 TRUNCATED = re.compile(r"^(.*?)…([0-9]+) chars truncated…(.*?)$", re.DOTALL)
-ASSIGNED_CALL = re.compile(r"const\s+(\w+)\s*=\s*await\s+tools\.mcp__agentscumm__(\w+)\(")
+# Keep the original server name in archives from before the Codex registration rename.
+GAME_SERVERS = ("scummbench", "agentscumm")
+ASSIGNED_CALL = re.compile(r"const\s+(\w+)\s*=\s*await\s+tools\.mcp__(scummbench|agentscumm)__(\w+)\(")
 FORWARD_IMAGES = re.compile(
     r"for\s*\(\s*const\s+(\w+)\s+of\s+(\w+)\.content\s*\?\?\s*\[\]\s*\)"
     r"\s*(?:\{\s*)?if\s*\(\s*\1\.type\s*===\s*[\"']image[\"']\s*\)\s*image\s*\(\s*\1\s*\)")
@@ -122,7 +124,7 @@ def exporter_git(repo):
 
 
 def runtime_objects(value):
-    """Unwrap objects returned by AgentSCUMM, including JSON text wrappers."""
+    """Unwrap objects returned by the gameplay server, including JSON text wrappers."""
     if isinstance(value, dict):
         yield value
         for child in value.values():
@@ -145,6 +147,12 @@ def runtime_revisions(objects):
             commit = revision.get("commit_id")
             require(commit is None or isinstance(commit, str) and re.fullmatch(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}", commit),
                     "Invalid recorded game-backbone commit ID")
+            gateway = value.get("scummbench")
+            if isinstance(gateway, dict) and gateway.get("mediated") is True and isinstance(gateway.get("tools"), list):
+                source = gateway.get("source_revision") or {}
+                revision = {**revision, "gateway": {"repository": "scummbench", "commit_id": source.get("commit_id"),
+                            "dirty": source.get("dirty"), "mcp_version": gateway.get("version"),
+                            "mcp_tools": gateway["tools"]}, "runtime": value.get("runtime")}
             yield revision
 
 
@@ -170,7 +178,23 @@ def private_records(path):
                 yield json.loads(line)
 
 
-def local_runtime_telemetry(repo, game, run_id, agent_context, work_dir, started, end):
+def action_types(actions):
+    # Preserve the submitted sequence, including rejected inputs and older object steps.
+    names = {"m": "mouse", "k": "keyboard", "w": "wait", "s": "screenshot"}
+    if not isinstance(actions, list):
+        return []
+    result = []
+    for step in actions:
+        if isinstance(step, list) and step and isinstance(step[0], str):
+            result.append(names.get(step[0], "unknown"))
+        elif isinstance(step, dict) and isinstance(step.get("type"), str):
+            result.append(step["type"])
+        else:
+            result.append("unknown")
+    return result
+
+
+def working_directory(repo, game, run_id, agent_context, work_dir):
     root = repo / ".local" / game
     work = root / run_id
     if work_dir is not None and Path(work_dir).absolute().parent == root:
@@ -179,8 +203,14 @@ def local_runtime_telemetry(repo, game, run_id, agent_context, work_dir, started
         context_work = Path(agent_context).absolute().parent
         if context_work.parent == root:
             work = context_work
+    return work
+
+
+def local_runtime_telemetry(repo, game, run_id, agent_context, work_dir, started, end):
+    work = working_directory(repo, game, run_id, agent_context, work_dir)
     latest = None
     sessions, sequences, revisions = set(), [], []
+    connected = None
     for event in private_records(work / "events.jsonl"):
         when = USAGE.timestamp(event["timestamp"])
         if not started <= when <= end:
@@ -190,6 +220,7 @@ def local_runtime_telemetry(repo, game, run_id, agent_context, work_dir, started
             objects = list(runtime_objects(result))
             session = runtime_session(objects)
             if session and session[1:] == (game, work / "browser"):
+                connected = session[0]
                 sessions.add(session[0])
                 for revision in runtime_revisions(objects):
                     if revision not in revisions:
@@ -202,13 +233,12 @@ def local_runtime_telemetry(repo, game, run_id, agent_context, work_dir, started
         args = request.get("arguments")
         if not isinstance(args, dict):
             continue
-        session_id, steps = args.get("session_id"), args.get("actions")
-        if (isinstance(session_id, str) and isinstance(steps, list)
-                and all(isinstance(step, dict) and isinstance(step.get("type"), str) for step in steps)):
+        session_id, steps = args.get("session_id") or connected, action_types(args.get("actions"))
+        if isinstance(session_id, str) and steps:
             submitted = event.get("submittedAt")
             if submitted and not started <= USAGE.timestamp(submitted) <= when:
                 submitted = None
-            sequences.append((session_id, submitted, [step["type"] for step in steps]))
+            sequences.append((session_id, submitted, steps))
     return latest, sessions, [(submitted, steps) for session_id, submitted, steps in sequences
                               if session_id in sessions], revisions
 
@@ -674,7 +704,7 @@ class Screenshots:
             if row.get("type") == "response_item" and payload.get("type") == "custom_tool_call":
                 code = payload.get("input", "")
                 forwarded = {m[2] for m in FORWARD_IMAGES.finditer(code)}
-                calls = [(m[2], m[1] in forwarded) for m in ASSIGNED_CALL.finditer(code)]
+                calls = [((m[2], m[3]), m[1] in forwarded) for m in ASSIGNED_CALL.finditer(code)]
                 pending = {"call_id": payload.get("call_id"), "calls": calls, "groups": [],
                            "exec": payload.get("name") in ("exec", "functions.exec"), "results": []}
             elif row.get("type") == "response_item" and payload.get("type") == "function_call":
@@ -695,8 +725,8 @@ class Screenshots:
                 images = list(self.native_images(item.get("result")))
                 if pending["exec"] and images:
                     pending["results"].append((number, item, images))
-                if item.get("server") == "agentscumm":
-                    selected = next((i for i, call in enumerate(pending["calls"]) if call[0] == item.get("tool")), None)
+                if item.get("server") in GAME_SERVERS:
+                    selected = next((i for i, call in enumerate(pending["calls"]) if call[0] == (item["server"], item.get("tool"))), None)
                     if selected is not None:
                         _, forwarded = pending["calls"].pop(selected)
                         if forwarded:
@@ -738,7 +768,7 @@ class Screenshots:
         # image output. A summary spanning several frames cannot establish that.
         for number, item, images in results:
             tool = item.get("tool")
-            if item.get("server") != "agentscumm" or tool not in ("act", "observe") or len(images) != 1:
+            if item.get("server") not in GAME_SERVERS or tool not in ("act", "observe") or len(images) != 1:
                 continue
             result = item["result"]
             selected = self.selected_frames(result)
@@ -763,7 +793,7 @@ class Screenshots:
         if len(results) != 1:
             return []
         number, item, images = results[0]
-        if item.get("server") != "agentscumm" or item.get("tool") not in ("act", "observe"):
+        if item.get("server") not in GAME_SERVERS or item.get("tool") not in ("act", "observe"):
             return []
         result = item["result"]
         expected = self.selected_frames(result)
@@ -952,7 +982,7 @@ class Screenshots:
                     return {**{k: v for k, v in value.items() if k != "image_url"},
                             "screenshot": ref, "source_encoding": "data_url"}
                 self.unresolved.append({"type": value["type"], "reason": "non-embedded image"})
-            if value.get("type") == "McpToolCall" and value.get("server") == "agentscumm":
+            if value.get("type") == "McpToolCall" and value.get("server") in GAME_SERVERS:
                 session_id = (value.get("arguments") or {}).get("session_id")
             return {key: self.transform(item, frame, session_id) for key, item in value.items()}
         if isinstance(value, str):
@@ -1013,6 +1043,12 @@ def export_run(rollout, game_id, *, repo=ROOT, run_id=None, status="in_progress"
         attached_revisions, attached_actions = {}, set()
         profiles = {}
         preflight_sessions = set()
+        connected = {}
+        work = working_directory(Path(repo).resolve(), game_id, run_id, agent_context, work_dir)
+        manifest = work / "run.json"
+        preflight_scope = None
+        if manifest.is_file() and not any(p.is_symlink() for p in (manifest, *manifest.parents)):
+            preflight_scope = json.loads(manifest.read_text()).get("preflight_scope")
         active_session = None
         last_task, end, source_records, model_images, tool_seconds = None, started, 0, 0, 0.0
         trajectory = staging / "trajectory.jsonl"
@@ -1042,7 +1078,10 @@ def export_run(rollout, game_id, *, repo=ROOT, run_id=None, status="in_progress"
                             tool_seconds += max(0, payload.get("completed_at_ms", 0) -
                                                 payload.get("started_at_ms", 0)) / 1000
                             args = item.get("arguments", {})
-                            if item.get("server") == "agentscumm":
+                            if item.get("server") in GAME_SERVERS:
+                                server = item["server"]
+                                if item.get("tool") == "session" and args.get("operation") in ("start", "close", "reload"):
+                                    connected.pop(server, None)
                                 objects = list(runtime_objects(item.get("result", {})))
                                 reported_revisions = list(runtime_revisions(objects))
                                 for revision in reported_revisions:
@@ -1051,9 +1090,11 @@ def export_run(rollout, game_id, *, repo=ROOT, run_id=None, status="in_progress"
                                 if item.get("tool") in ("status", "session", "launch_game"):
                                     session = runtime_session(objects)
                                     if session:
+                                        connected[server] = session[0]
                                         sessions.add(session[0])
                                         if any(value.get("sessionId") == session[0]
-                                               and str(value.get("runId", "")).startswith("preflight-")
+                                               and (str(value.get("runId", "")).startswith("preflight-")
+                                                    or preflight_scope and value.get("runId") == preflight_scope)
                                                for value in objects):
                                             preflight_sessions.add(session[0])
                                         elif session[1] == game_id:
@@ -1068,11 +1109,13 @@ def export_run(rollout, game_id, *, repo=ROOT, run_id=None, status="in_progress"
                                         (item.get("tool") == "session" and args.get("operation") == "start")) and args.get("game"):
                                     observed_games.add(args["game"])
                                 if item.get("tool") == "act":
-                                    session_id = args.get("session_id")
+                                    session_id = args.get("session_id") or connected.get(server)
                                     if session_id:
                                         attached_actions.add(session_id)
                                     submitted = attached_submission(payload.get("started_at_ms"), started, when)
-                                    sequences.append((session_id, submitted, [a["type"] for a in args.get("actions", [])]))
+                                    steps = action_types(args.get("actions"))
+                                    if steps:
+                                        sequences.append((session_id, submitted, steps))
                 if record.get("type") == "response_item" and payload.get("type") in TOOL_OUTPUT_TYPES:
                     blocks = payload.get("output", [])
                     if isinstance(blocks, list):

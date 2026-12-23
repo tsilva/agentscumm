@@ -25,12 +25,12 @@ class ResearchTests(unittest.TestCase):
         for name in "abc":
             (self.repo / f"{name}.md").write_text(f"Distinct strategy {name}")
         self.commit = "a" * 40
-        self.backbone = {"repository": "scummweb", "commit_id": "e" * 40, "dirty": False}
+        self.backbone = {"repository": "scummweb", "checkout": "/synthetic/scummweb", "commit_id": "e" * 40, "dirty": False}
         source = patch.object(research, "clean_backbone", return_value=self.backbone)
         source.start()
         self.addCleanup(source.stop)
-        self.provider = {"origin": "http://localhost:9999", "queen_sha256": "b" * 64,
-                         "runtime_assets_sha256": "c" * 64, "source_info_sha256": "d" * 64}
+        self.provider = {"checkout": self.backbone["checkout"], "queen_sha256": "b" * 64,
+                         "assets": {"scummvm-shell/scummvm.wasm": "c" * 64}}
         self.dirty = False
         identity = patch.object(research, "prepare_agent", return_value={
             "name": "agentscumm", "version": "1.2.3", "commit_id": self.commit,
@@ -60,9 +60,8 @@ class ResearchTests(unittest.TestCase):
     def prepare(self, count=3, previous=None):
         args = argparse.Namespace(strategy=[str(self.repo / f"{n}.md") for n in "abc"[:count]],
                                   common_context=str(self.repo / "common.md"), timeout_seconds=600,
-                                  model_context="same inherited model/effort", previous_round=previous,
-                                  base_url=self.provider["origin"])
-        prepared = research.init_round(self.repo, args, probe=lambda origin: self.provider)
+                                  model_context="same inherited model/effort", previous_round=previous)
+        prepared = research.init_round(self.repo, args, probe=lambda checkout: self.provider)
         self.round_dir = Path(prepared["round_directory"])
         self.manifest = research.read_json(self.round_dir / "round.json")
         return prepared
@@ -75,25 +74,25 @@ class ResearchTests(unittest.TestCase):
         at = lambda seconds: (start + timedelta(seconds=seconds)).isoformat()
         session = f"session-{index}"
         revision = dict(self.backbone)
-        actions = [{"type": "click", "x": 10, "y": 10} for _ in range(count - 1)] + [{"type": "wait", "milliseconds": 100}]
+        actions = [{"type": "mouse", "x": 10, "y": 10, "buttons": 0} for _ in range(count - 1)] + [{"type": "wait", "milliseconds": 100}]
         steps = [{"index": n, "type": a["type"], "state": "delivered"} for n, a in enumerate(actions)]
         if stopped:
             steps = steps[:1] + [{"index": 1, "type": actions[1]["type"], "state": "interrupted"}]
         logs = [{"type": "launch", "timestamp": at(1), "sessionId": session, "game": research.GAME,
                  "mode": "skip_intro", "sourceRevision": revision,
-                 "url": self.provider["origin"] + "/" + research.GAME + "/play#seed=0"},
+                 "runtime": "headless", "target": "queen", "directory": self.provider["checkout"]},
                 {"type": "action-start", "timestamp": at(2), "sessionId": session,
                  "requestId": "one", "actionId": "action-one", "total": len(actions), "inputs": actions},
                 {"type": "action-finish", "timestamp": at(3), "sessionId": session,
                  "requestId": "one", "actionId": "action-one", "state": "stopped" if stopped else "completed", "steps": steps}]
-        server = trial / "browser/runs"
+        server = trial / "runs"
         server.mkdir(parents=True)
         (server / "session.jsonl").write_text("".join(json.dumps(row) + "\n" for row in logs))
         (trial / "events.jsonl").write_text("\n".join(json.dumps({"request": {"name": "act"}, "result": {"isError": False}}) for _ in range(2)) + "\n")
         research.write_json(trial / "worker-result.json", {"status": status, "client_exit_code": 0,
                             "process_exited": True, "server_process_exited": True, "summary": "Synthetic fixture"})
         variables = {"engine_id": "queen", "room_id": 71, "room_ready": True}
-        image = trial / "result.json.jpg"
+        image = trial / "result.json.png"
         image.write_bytes(b"synthetic audit fixture, no actual game")
         receipt = {"event": "success", "success": True, "reason": "stop_condition", "game": research.GAME,
                    "condition": research.CONDITION, "variables": variables, "session_id": session,
@@ -110,7 +109,7 @@ class ResearchTests(unittest.TestCase):
         return trial
 
     def score(self, provider=None):
-        research.score_round(self.round_dir, self.repo, probe=lambda origin: provider or self.provider)
+        research.score_round(self.round_dir, self.repo, probe=lambda checkout: provider or self.provider)
         return research.read_json(self.round_dir / "scores.json")
 
     def test_prepare_does_not_start_players_and_pins_fresh_isolated_runs(self):
@@ -124,13 +123,14 @@ class ResearchTests(unittest.TestCase):
             self.assertFalse((trial / "browser").exists())
             codex_args = research.read_json(trial / "codex-args.json")
             self.assertIn("--ephemeral", codex_args)
-            config = tomllib.loads(codex_args[codex_args.index("-c") + 1])["mcp_servers"]["agentscumm"]
+            config = tomllib.loads(codex_args[codex_args.index("-c") + 1])["mcp_servers"]["scummbench"]
             self.assertEqual(config["command"], "scummbench")
             self.assertTrue(config["required"])
             args = config["args"]
-            self.assertEqual(args[:4], ["mcp", "--player-dir", str(self.repo), "--"])
-            self.assertEqual(Path(args[args.index("--data-dir") + 1]), trial / "browser")
-            self.assertNotIn("--no-viewer", args, "Every trial must retain the server's visible spectator default")
+            self.assertEqual(args[:5], ["mcp", "--player-dir", str(self.repo), "--scummweb", self.backbone["checkout"]])
+            self.assertEqual(Path(args[args.index("--data-dir") + 1]), trial)
+            self.assertNotIn("--base-url", args)
+            self.assertNotIn("--runtime", args)
             self.assertEqual(json.loads(args[args.index("--stop-condition") + 1]), research.CONDITION)
         with self.assertRaises(ValueError):
             research.dispatch_trial(self.round_dir, "missing", self.repo)
@@ -178,6 +178,25 @@ class ResearchTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "processes have not exited"):
             self.score()
         self.assertFalse((self.round_dir / "scores.json").exists())
+
+    def test_headless_provider_requires_both_hooks_and_pins_local_assets(self):
+        shell = self.repo / "scummvm-shell"
+        (shell / "data/plugins").mkdir(parents=True)
+        (self.repo / "data").mkdir()
+        (self.repo / "data/bundled-game-files.json").write_bytes(b"{}")
+        plugin = shell / "data/plugins/libqueen.so"
+        plugin.write_bytes(b"unsupported")
+        with self.assertRaisesRegex(ValueError, "evaluator provider"):
+            research.probe_provider(self.repo)
+        plugin.write_bytes(b"__scummwebEvaluationEnabled room_ready")
+        for name in ("scummvm.js", "scummvm.wasm", "scummvm.ini", "games.json", "data/index.json"):
+            (shell / name).write_bytes(b"fixture")
+        with self.assertRaisesRegex(ValueError, "input hook"):
+            research.probe_provider(self.repo)
+        (shell / "scummvm.js").write_bytes(b"scummwebInputPoll")
+        original = research.probe_provider(self.repo)
+        (shell / "scummvm.wasm").write_bytes(b"changed")
+        self.assertNotEqual(original, research.probe_provider(self.repo))
 
     def test_provider_drift_invalidates_comparison(self):
         self.prepare(1)

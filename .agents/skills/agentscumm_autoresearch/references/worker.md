@@ -30,27 +30,26 @@ fresh Codex player from the repository root with the recorded model and effort:
 python3 -c 'import json,os,pathlib,sys; p=pathlib.Path(sys.argv[1]); args=json.loads((p/"codex-args.json").read_text()); prompt=(p/"player-prompt.md").read_text(); os.execvp("codex", ["codex", "exec", *args, "-m", sys.argv[2], "-c", "model_reasoning_effort="+sys.argv[3], "--", prompt])' TRIAL_DIRECTORY MODEL EFFORT > TRIAL_DIRECTORY/codex-events.jsonl
 ```
 
-The player uses the AgentSCUMM tools attached by Codex. In its startup prompt
-require an immediate `status` call, verification of the expected clean
+The player uses the ScummBench MCP tools attached by Codex. In its startup prompt
+require an immediate `session(operation="status")` call, verification of the expected clean
 `sourceRevision` and trial-owned `dataDir`, and recording of the actual server
 PID and provenance in `run.json`. Before sending game input, capture startup
 tools and immutable prompt assets in `initial-context.json` and initialize
 `memory.md`. A stale revision or mismatched profile blocks the trial.
 
-Start `flight-of-the-amazon-queen` with `mode: "skip_intro"`,
-poll readiness, and verify your own visible spectator: require `status.viewerOpen`
-to be true with no `viewerError`. Never pass `--no-viewer`. If necessary, call
-`session(operation="open_viewer")` and check status again. Record the viewer
-verification in `run.json`; if the window cannot open, exit the owned
-Codex process and report `infrastructure_failure` rather than continuing hidden.
-Play using MCP screenshots/controls. Follow your strategy
+Start `flight-of-the-amazon-queen` with `session(operation="start", game="flight-of-the-amazon-queen")`,
+verify the ready response, and record the ScummBench
+run ID and `viewerOpen: false`. Use the initial image, then `act(actions=[...])`
+with the same mouse, keyboard, wait and screenshot tuples as Play Game.
+Release held inputs explicitly and use the returned images in capture order.
+Follow your strategy
 within the common permissions/assistance policy. Ground dependent actions in
 actual screenshots; a prediction is not an observation. Preserve failed actions
 and uncertainties in memory, rather than repeating unchanged inputs.
 
 Do not read variables, receipts, browser storage, or engine internals to choose
 gameplay actions. Keep the configured endpoint and use the attached MCP tools.
-A server disconnect at the endpoint ends the player turn. Preserve the outcome
+On `phase: "ended"`, close the session and finish the player turn. A disconnect alone proves no outcome. Preserve the outcome
 and finish the turn so Codex can exit. After the player exits, read the evaluator
 receipt to report the outcome and keep the evaluator and server logs intact.
 This endpoint does not authorize completed-game finalization.

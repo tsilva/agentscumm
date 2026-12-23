@@ -1,28 +1,20 @@
 {
   "name": "agentscumm",
-  "version": "0.4.12",
+  "version": "0.4.13",
   "private": true,
   "type": "module",
-  "description": "MCP game controls, spectator viewer, and visual history for ScummWEB",
+  "description": "Agent skills, run preparation and conversation archives for ScummBench",
   "engines": {
     "node": ">=22"
   },
   "packageManager": "pnpm@10.33.0",
   "scripts": {
     "start": "scummbench dashboard",
-    "browser:install": "playwright install chromium",
-    "build:macos": "node scripts/build-macos-app.js",
-    "test": "node --test --test-concurrency=1 test/*.test.js && pnpm test:export && pnpm test:autoresearch && pnpm test:version",
+    "test": "pnpm test:export && pnpm test:autoresearch && pnpm test:version",
     "test:export": "python3 -B -m unittest discover -s test -p 'test_*run.py' -v",
     "test:autoresearch": "python3 -B -m unittest discover -s test -p test_autoresearch.py -v",
-    "test:live": "node scripts/smoke-live.js",
-    "check": "node --check src/server.js && node --check src/runtime.js && node --check src/library.js && node --check src/instances.js && node --check src/health.js && node --check src/display.js && node --check src/audio.js && node --check src/viewer.js && node --check src/history.js && node --check src/actions.js && node --check src/macos-app.js && node --check scripts/build-macos-app.js",
+    "check": "python3 -B -c \"import ast,pathlib; [ast.parse(p.read_text(), filename=str(p)) for root in ('scripts','test','.agents/skills') for p in pathlib.Path(root).rglob('*.py')]\"",
     "prepare:play": "python3 -B scripts/prepare-play.py",
     "test:version": "python3 -B -m unittest discover -s test -p test_play_version.py -v"
-  },
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "1.32.2",
-    "playwright": "1.64.1",
-    "zod": "4.6.7"
   }
 }

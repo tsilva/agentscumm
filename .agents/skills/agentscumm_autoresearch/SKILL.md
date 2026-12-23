@@ -1,6 +1,6 @@
 ---
 name: agentscumm_autoresearch
-description: Run one research round with up to three parallel agents testing generic room-solving strategies without solution hints or hardcoded gameplay recipes, using visible spectator windows and comparing verified action counts at Flight of the Amazon Queen's laundry endpoint.
+description: Run one research round with up to three parallel agents testing generic room-solving strategies without solution hints or hardcoded gameplay recipes, using isolated ScummBench runs and comparing verified action counts at Flight of the Amazon Queen's laundry endpoint.
 ---
 
 # agentscumm: Autoresearch
@@ -44,12 +44,10 @@ and running-server provenance requirements. Do not commit, stash, hide edits,
 or relax a blocked gate to start experiments. The coordinator synchronizes once;
 workers reuse that successful synchronization and frozen commit.
 
-Select an evaluator-capable ScummWEB **production** build without development
-reloads. Reuse a verified local server or the user's selected origin. Do not
-hardcode a temporary port, silently use an unpatched deployment, or rebuild,
-deploy, or modify the environment during a round. Provider support is documented
-in `docs/usage.md`; missing telemetry is an infrastructure failure, not permission
-to substitute screenshot matching.
+Use the clean local ScummWEB installation selected by `scummbench paths`.
+Require the input-enabled engine, native Queen evaluation hooks and extracted
+edition. Keep the installation unchanged throughout the round. Missing native
+telemetry is an infrastructure failure. Never substitute screenshot matching.
 
 Freeze the same model/effort, game/runtime artifacts, starting mode `skip_intro`,
 tool permissions, resource limits, assistance, and common knowledge for all
@@ -70,7 +68,7 @@ with the coordinator, including across later rounds.
 Initialize private coordinator/trial directories with immutable strategy copies:
 
 ```sh
-python3 SKILL_DIR/scripts/research.py init --base-url SCUMMWEB_ORIGIN \
+python3 SKILL_DIR/scripts/research.py init \
   --common-context COMMON_CONTEXT_FILE \
   --strategy STRATEGY_A --strategy STRATEGY_B --strategy STRATEGY_C
 ```
@@ -88,12 +86,9 @@ before waiting so they run in parallel, within available slots. Explain when
 fewer can run. Do not replace a failed trial with an unreported fourth.
 Each trial owns its own MCP process, profile, run directory, memory, screenshots,
 logs, and request IDs. Never share the attached MCP connection or an in-use profile.
-Each trial must open its own **visible AgentSCUMM spectator window**. The helper
-leaves the server's default viewer enabled; never add `--no-viewer`. After game
-startup, require `status.viewerOpen: true` and no `viewerError`. If needed, use
-`session(operation="open_viewer")` and check status again. An unavailable spectator
-is an infrastructure failure; do not silently continue hidden or use browser
-automation to replace the MCP spectator.
+Use headless trials. Record each ScummBench run ID and verify
+`viewerOpen: false` and the separate dashboard feed for that trial. Never
+launch a native spectator or use browser automation to control a game.
 
 Immediately before each spawn, run `research.py dispatch ROUND_DIRECTORY TRIAL_ID`.
 It records that worker's own dispatch timestamp and deadline; preparation time
@@ -103,7 +98,7 @@ reset a dispatched trial's clock. Record the agent ID separately after spawning.
 Use `fork_turns: "none"` to avoid leaking prior solutions from this chat. Give
 each worker the same common brief, its frozen strategy, and
 [the worker contract](references/worker.md). Include the verified root,
-coordinator/trial paths, synchronized commit, model/effort, origin, deadline,
+coordinator/trial paths, synchronized commit, model/effort, local checkout, deadline,
 assistance policy, and that worker's writable ownership. Workers are not alone
 in the workspace and must preserve others' files. They may not delegate or edit
 tracked files. Record the returned agent IDs against their trials. Do not send
@@ -111,7 +106,7 @@ gameplay hints mid-trial.
 
 Include the worker contract's Codex launch example in each dispatch. Each
 trial's `codex-args.json` configures the ScummBench stdio gateway in its own
-Codex process. Require a successful `status` response through that connection
+Codex process. Require a successful `session(operation="status")` response through that connection
 before gameplay. The server arguments include this endpoint:
 
 ```json
@@ -119,7 +114,7 @@ before gameplay. The server arguments include this endpoint:
 ```
 
 This affects only these experiment launches. Ordinary launches retain their
-existing defaults. Players interact solely through their own AgentSCUMM MCP.
+existing defaults. Players interact solely through their own ScummBench MCP connection.
 Native variables, receipts, other trials, and game/runtime internals are evaluator
 data, not gameplay hints. Directory ownership is a collaboration rule, not
 enforced isolation from unrestricted filesystem/browser access; disclose this
@@ -189,7 +184,6 @@ All trial MCP launchers require ScummBench. Before gameplay require `status.scum
 The agent checkout baseline and the ScummWEB backbone revision are separate.
 Round initialization resolves ScummWEB through `scummbench paths`, requires its
 clean checkout, and freezes `backbone_revision`. Trial receipts must match that
-ScummWEB revision. Historical rounds without that field retain their original
-AgentSCUMM provenance contract; never relabel a historical server as ScummWEB.
+ScummWEB revision. Preserve historical reports under their original provenance contract.
 
 Before preparing a round, run `pnpm prepare:play` and have the user commit any automatic bump and other changes. The round helper enforces the same version gate and stores AgentSCUMM identity separately from ScummWEB provenance.

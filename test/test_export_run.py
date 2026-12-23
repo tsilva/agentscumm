@@ -91,6 +91,34 @@ class ExportTests(unittest.TestCase):
     def export(self, **kwargs):
         return EXPORT.export_run(self.rollout, "synthetic-game", repo=self.repo, **kwargs)
 
+    def test_scummbench_tuples_follow_implicit_session_and_exclude_preflight(self):
+        rows = fixture()
+        work = self.repo / ".local/synthetic-game/compact"
+        work.mkdir(parents=True)
+        scope = "33333333-3333-4333-8333-333333333333"
+        (work / "run.json").write_text(json.dumps({"preflight_scope": scope}))
+        start = rows[5]["payload"]["item"]
+        start.update(tool="session", server="scummbench", arguments={"operation": "start", "game": "synthetic-game"},
+                     result={"sessionId": SESSION, "game": "synthetic-game", "dataDir": str(work),
+                             "sourceRevision": {"repository": "scummweb", "commit_id": "a" * 40},
+                             "runtime": "headless", "scummbench": {"mediated": True, "version": "0.1.0",
+                             "source_revision": {"commit_id": "b" * 40}, "tools": ["act", "list_games", "session"]}})
+        act = rows[6]["payload"]["item"]
+        act.update(server="scummbench", arguments={"actions": [
+            ["m", 1, 2, 1], ["m"], ["k", "a"], ["k"], ["w", 200], ["s"]]}, result={"content": []})
+        rows[5:5] = [record("event_msg", {"type": "item_completed", "turn_id": "turn-1", "item": item}, 1)
+                     for item in ({**start, "id": "test", "result": {**start["result"], "runId": scope, "sessionId": scope}},
+                                  {**act, "id": "test-act"})]
+        self.source(rows)
+        path, stats = self.export(run_id="compact")
+        backend, = stats["git"]["agentscumm_gameplay_runtime"]
+        self.assertEqual(backend["commit_id"], "a" * 40)
+        self.assertEqual(backend["gateway"]["commit_id"], "b" * 40)
+        self.assertEqual(backend["gateway"]["mcp_tools"], ["act", "list_games", "session"])
+        self.assertEqual(stats["actions"], {"mouse": 2, "keyboard": 2, "wait": 1, "screenshot": 1})
+        self.assertEqual(stats["total_action_sequences"], 1)
+        self.assertEqual(EXPORT.verify_run(path), stats)
+
     def test_merged_session_tool_and_screenshot_steps_are_archived(self):
         rows = fixture()
         rows[5]["payload"]["item"].update(tool="session",
@@ -487,6 +515,20 @@ class ExportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Recorded tool inventory mismatch"):
             EXPORT.verify_run(path)
 
+    def test_renamed_server_preserves_actions_and_recorded_names_across_resume(self):
+        rows = fixture()
+        for server in ("scummbench", "other"):
+            rows.insert(-1, record("event_msg", {"type": "item_completed", "turn_id": "turn-1",
+                "item": {"type": "McpToolCall", "id": server, "server": server, "tool": "act",
+                         "arguments": {"actions": [{"type": "move", "x": 1, "y": 2}]}}}, 5))
+        self.source(rows)
+        path, stats = self.export()
+        self.assertEqual(stats["total_actions"], 3)
+        self.assertEqual(stats["total_action_sequences"], 2)
+        self.assertEqual(stats["mcp_tool_calls"]["agentscumm.act"], 1)
+        self.assertEqual(stats["mcp_tool_calls"]["scummbench.act"], 1)
+        self.assertEqual(EXPORT.verify_run(path), stats)
+
     def test_sequence_distribution_counts_submitted_inputs_once_per_tool_event(self):
         rows = fixture()
         # The existing sequence has length 2; add lengths 1, 3, 4 and duplicate
@@ -756,14 +798,14 @@ class ExportTests(unittest.TestCase):
         raw = json.dumps(result)
         lo, hi = raw.index(PNG) + 20, raw.index(other) + len(other) - 20
         truncated = raw[:lo] + f"…{hi - lo} chars truncated…" + raw[hi:]
-        rows[6]["payload"]["item"].update(tool="observe", arguments={"source": "history", "count": 2},
+        rows[6]["payload"]["item"].update(server="scummbench", tool="observe", arguments={"source": "history", "count": 2},
             result={"content": [{"type": "text", "text": truncated}]})
         rows[7]["payload"]["call_id"] = "forward-call"
         rows[7]["payload"]["output"] = [
             {"type": "input_image", "image_url": "data:image/png;base64," + data}
             for data in (PNG, other)]
         rows.insert(6, record("response_item", {"type": "custom_tool_call", "call_id": "forward-call",
-            "input": 'const r=await tools.mcp__agentscumm__observe({source:"history",count:2});for(const c of r.content??[]) {if(c.type==="image")image(c);else if(c.type==="text")text(c.text);}'}, 2))
+            "input": 'const r=await tools.mcp__scummbench__observe({source:"history",count:2});for(const c of r.content??[]) {if(c.type==="image")image(c);else if(c.type==="text")text(c.text);}'}, 2))
         self.source(rows)
         path, stats = self.export()
         self.assertEqual(stats["screenshots"]["recovered_spanning_tool_summaries"], 1)

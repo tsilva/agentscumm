@@ -31,28 +31,11 @@ jobs:
           ref: e0d10f4a42c523deb95508854235094f3763ece9
           path: scummbench
           persist-credentials: false
-      - name: Check out the ScummWEB backbone
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: tsilva/scummweb
-          ref: c499e244e5cf9a5691714a670e470aef7e03e4ff
-          path: scummweb
-          sparse-checkout: |
-            agent-backbone
-            scripts
-            patches/dependencies
-          persist-credentials: false
       - name: Install AgentSCUMM dependencies
         uses: tsilva/.github/.github/actions/setup-node-pnpm@c73183789a39ae9cb2543ae5c3059c8cbe64121a
         with:
           working-directory: agentscumm
           cache-dependency-path: agentscumm/pnpm-lock.yaml
-      - name: Install ScummWEB backbone dependencies
-        uses: tsilva/.github/.github/actions/setup-node-pnpm@c73183789a39ae9cb2543ae5c3059c8cbe64121a
-        with:
-          working-directory: scummweb
-          workspace-filters: scummweb-agent-backbone
-          cache-dependency-path: scummweb/pnpm-lock.yaml
       - name: Set up the gateway CLI and offline test journals
         run: |
           install -d "$RUNNER_TEMP/scummbench-bin" "$RUNNER_TEMP/scummbench-runs"
@@ -61,12 +44,6 @@ jobs:
             'from scummbench.cli import main; main()' > "$RUNNER_TEMP/scummbench-bin/scummbench"
           chmod +x "$RUNNER_TEMP/scummbench-bin/scummbench"
           echo "$RUNNER_TEMP/scummbench-bin" >> "$GITHUB_PATH"
-      - name: Install the AgentSCUMM headless test browser
-        working-directory: agentscumm
-        run: pnpm exec playwright install --with-deps --only-shell chromium
-      - name: Install the ScummWEB headless test browser
-        working-directory: scummweb
-        run: pnpm --filter scummweb-agent-backbone exec playwright-core install --only-shell chromium
       - name: Check syntax, audit the lockfile and run tests
         working-directory: agentscumm
         run: |

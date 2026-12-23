@@ -442,6 +442,12 @@ class FinalizationTests(unittest.TestCase):
         self.assertLess(text.index("Oldest"), text.index("## Another Game"))
         self.assertIn("Editorial note.", text)
 
+    def test_renamed_mcp_tools_in_archive_summary(self):
+        stats = {"mcp_tool_calls": {"scummbench.act": 1, "agentscumm.act": 2, "other.observe": 1}}
+        self.assertEqual(FINAL.benchmark_mcp(stats)[1], "Startup unknown. Observed act")
+        stats["agent_context"] = {"tools": {"available_at_start": [{"name": "mcp.scummbench.status"}]}}
+        self.assertEqual(FINAL.benchmark_mcp(stats)[1], "Chat startup (partial) · status")
+
     def test_benchmark_excludes_attached_preflight_when_gameplay_used_only_local_mcp(self):
         attached = {"commit_id": "a" * 40, "dirty": True}
         local = {"commit_id": "b" * 40, "dirty": False, "mcp_version": "0.2.0", "mcp_tools": ["act", "status"]}

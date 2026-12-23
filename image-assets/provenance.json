@@ -20,13 +20,6 @@
       "path": "logo.png",
       "sha256": "77333c62ffa71416d38c993eaf8edbdfdfc60064ae9a426282eb4732bbaf4316",
       "source": "image-assets/sources/logo-source.png"
-    },
-    {
-      "role": "macos-app-icon",
-      "path": "macos/AppIcon.png",
-      "sha256": "ea930cef27cd72a933667fdaa019c23ecf0b20e6c03479c67f8630c8bf3526ab",
-      "source": "image-assets/sources/app-icon-source.png",
-      "transform": "Resized to 1024 by 1024 with macOS sips; alpha preserved."
     }
   ]
 }

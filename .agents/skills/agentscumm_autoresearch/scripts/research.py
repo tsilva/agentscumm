@@ -9,16 +9,13 @@ import json
 from pathlib import Path
 import secrets
 import subprocess
-import uuid
-from urllib.parse import urlsplit
-from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[4]
 GAME = "flight-of-the-amazon-queen"
 CONDITION = {"all": [{"variable": "engine_id", "equals": "queen"},
                      {"variable": "room_id", "equals": 71},
                      {"variable": "room_ready", "equals": True}]}
-TYPES = {"click", "move", "key", "drag", "wait", "screenshot"}
+TYPES = {"mouse", "keyboard", "wait", "screenshot"}
 TERMINAL = {"finished", "timeout", "blocked", "infrastructure_failure"}
 
 
@@ -80,30 +77,19 @@ def rows(path):
     return [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
 
 
-def probe_provider(origin):
-    url = urlsplit(origin)
-    require(url.scheme in ("http", "https") and url.netloc and not url.username and not url.password
-            and url.path in ("", "/") and not url.query and not url.fragment,
-            "Use a ScummWEB HTTP(S) origin without credentials, path, query or fragment")
-    origin = origin.rstrip("/")
-
-    def fetch(route, maximum):
-        with urlopen(origin + route, timeout=15) as response:
-            require(response.geturl() == origin + route, "Runtime asset redirected; select its actual origin")
-            content = response.read(maximum + 1)
-        require(len(content) <= maximum, "Runtime asset exceeds the expected size")
-        return content
-
-    plugin = fetch("/data/plugins/libqueen.so", 8 * 1024 * 1024)
+def probe_provider(checkout):
+    """Pin the local engine and edition manifests used by the headless worker."""
+    root = Path(checkout).resolve()
+    shell = root / "scummvm-shell"
+    plugin = (shell / "data/plugins/libqueen.so").read_bytes()
     require(b"__scummwebEvaluationEnabled" in plugin and b"room_ready" in plugin,
             "Queen binary lacks the evaluator provider; use a rebuilt supported runtime")
-    assets = fetch("/runtime-assets.json", 2 * 1024 * 1024)
-    source = fetch("/source-info.json", 2 * 1024 * 1024)
-    asset_data, source_data = json.loads(assets), json.loads(source)
-    require(isinstance(asset_data, dict) and isinstance(source_data, dict), "Invalid runtime manifests")
-    return {"origin": origin, "queen_sha256": sha(plugin), "runtime_assets_sha256": sha(assets),
-            "source_info_sha256": sha(source), "source_info": source_data,
-            "runtime_version": asset_data.get("version")}
+    require(b"scummwebInputPoll" in (shell / "scummvm.js").read_bytes(), "Missing input hook")
+    assets = ["scummvm-shell/" + name for name in
+              ("scummvm.js", "scummvm.wasm", "scummvm.ini", "games.json", "data/index.json")]
+    assets.append("data/bundled-game-files.json")
+    return {"checkout": str(root), "queen_sha256": sha(plugin),
+            "assets": {name: sha((root / name).read_bytes()) for name in assets}}
 
 
 def clean_commit(repo):
@@ -121,7 +107,7 @@ def clean_backbone():
     checkout = Path(selected).resolve()
     require(read_json(checkout / "package.json").get("name") == "scummweb", "Not a ScummWEB checkout")
     commit, _ = clean_commit(checkout)
-    return {"repository": "scummweb", "commit_id": commit, "dirty": False}
+    return {"repository": "scummweb", "commit_id": commit, "dirty": False, "checkout": str(checkout)}
 
 
 def init_round(repo, args, probe=probe_provider):
@@ -132,7 +118,7 @@ def init_round(repo, args, probe=probe_provider):
     require(30 <= args.timeout_seconds <= 3600, "Trial limit must be 30–3600 seconds")
     require("/.local/" in (repo / ".gitignore").read_text().splitlines(), "Root .gitignore must exclude /.local/")
     require(not git(repo, "ls-files", "--", ".local"), "Private research data must not be tracked")
-    provider = probe(args.base_url)
+    provider = probe(backbone["checkout"])
     common = Path(args.common_context).read_bytes()
     strategies = [Path(path).read_bytes() for path in args.strategy]
     for content in [common, *strategies]:
@@ -153,7 +139,7 @@ def init_round(repo, args, probe=probe_provider):
     started = now()
     round_data = {"schema_version": 1, "state": "prepared", "game_id": GAME,
                   "round_id": round_dir.name, "created_at": started, "commit_id": commit,
-                  "branch": branch, "backbone_revision": backbone, "mode": "skip_intro", "condition": CONDITION,
+                  "branch": branch, "backbone_revision": backbone, "runtime": "headless", "mode": "skip_intro", "condition": CONDITION,
                   "trial_timeout_seconds": args.timeout_seconds, "model_context": args.model_context,
                   "provider": provider, "common_sha256": sha(common),
                   "previous_round": str(previous) if previous else None, "trials": []}
@@ -176,13 +162,11 @@ def init_round(repo, args, probe=probe_provider):
         trial = Path(item["directory"])
         (trial / "strategy.md").write_bytes(content)
         (trial / "common-context.md").write_bytes(common)
-        server_args = ["mcp", "--player-dir", str(repo), "--", "--data-dir", str(trial / "browser"),
-                       "--run-id", str(uuid.uuid4()), "--base-url", provider["origin"],
-                       "--evaluation-log", str(trial / "variables.jsonl"),
-                       "--result-file", str(trial / "result.json"), "--telemetry-ms", "250",
+        server_args = ["mcp", "--player-dir", str(repo), "--scummweb", backbone["checkout"],
+                       "--data-dir", str(trial),
                        "--stop-condition", json.dumps(CONDITION, separators=(",", ":"))]
         write_json(trial / "codex-args.json", ["--ignore-user-config", "--ephemeral", "--json", "-c",
-                   f'mcp_servers.agentscumm={{command="scummbench", args={json.dumps(server_args, ensure_ascii=False)}, '
+                   f'mcp_servers.scummbench={{command="scummbench", args={json.dumps(server_args, ensure_ascii=False)}, '
                    'required=true, tool_timeout_sec=60}'])
     return {"round_directory": str(round_dir), "trials": round_data["trials"],
             "state": "prepared", "players_started": False}
@@ -222,7 +206,7 @@ def measure_trial(item, round_data, repo):
         baseline = manifest["git"]["play_start"]
         require(baseline["commit_id"] == round_data["commit_id"] and baseline["dirty"] is False, "Starting revision mismatch")
         require(manifest["game_id"] == GAME and manifest["run_limit"]["condition"] == CONDITION, "Trial endpoint changed")
-        logs = list(safe(trial / "browser" / "runs", trial).glob("*.jsonl"))
+        logs = list(safe(trial / "runs", trial).glob("*.jsonl"))
         require(len(logs) == 1, "Need exactly one server session; missing logs or restarts cannot be scored")
         records = rows(safe(logs[0], trial))
         launches = [r for r in records if r.get("type") == "launch"]
@@ -235,9 +219,8 @@ def measure_trial(item, round_data, repo):
         require(revision["repository"] == expected_revision["repository"]
                 and revision["commit_id"] == expected_revision["commit_id"]
                 and revision["dirty"] is False, "Server revision mismatch or dirty startup")
-        actual_url, expected_url = urlsplit(launch["url"]), urlsplit(round_data["provider"]["origin"])
-        require((actual_url.scheme, actual_url.netloc) == (expected_url.scheme, expected_url.netloc),
-                "Trial used a different runtime origin")
+        require(round_data["runtime"] == launch["runtime"] == "headless" and launch["target"] == "queen"
+                and launch["directory"] == round_data["provider"]["checkout"], "Different headless runtime")
         starts = [r for r in records if r.get("type") == "action-start"]
         require(len({r["requestId"] for r in starts}) == len(starts), "Repeated accepted request ID")
         require(len({r["actionId"] for r in starts}) == len(starts), "Repeated action ID")
@@ -320,7 +303,8 @@ def score_round(directory, repo=ROOT, probe=probe_provider):
     if git(repo, "rev-parse", "HEAD") != manifest["commit_id"] or git(repo, "status", "--porcelain=v1", "--untracked-files=all"):
         issues.append("AgentSCUMM checkout changed during the round")
     try:
-        if probe(manifest["provider"]["origin"]) != manifest["provider"]:
+        if (clean_backbone() != manifest["backbone_revision"]
+                or probe(manifest["provider"]["checkout"]) != manifest["provider"]):
             issues.append("Runtime provider or manifests changed during the round")
     except Exception as error:
         issues.append("Runtime identity could not be reverified: " + str(error))
@@ -365,7 +349,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     init = commands.add_parser("init", help="Prepare one round without starting any players")
-    init.add_argument("--base-url", required=True)
     init.add_argument("--common-context", required=True)
     init.add_argument("--strategy", action="append", required=True)
     init.add_argument("--timeout-seconds", type=int, default=600)
