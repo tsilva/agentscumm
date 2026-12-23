@@ -1,20 +1,5 @@
 {
   "name": "agentscumm",
   "version": "0.4.14",
-  "private": true,
-  "type": "module",
-  "description": "Agent skills, run preparation and conversation archives for ScummBench",
-  "engines": {
-    "node": ">=22"
-  },
-  "packageManager": "pnpm@10.33.0",
-  "scripts": {
-    "start": "scummbench dashboard",
-    "test": "pnpm test:export && pnpm test:autoresearch && pnpm test:version",
-    "test:export": "python3 -B -m unittest discover -s test -p 'test_*run.py' -v",
-    "test:autoresearch": "python3 -B -m unittest discover -s test -p test_autoresearch.py -v",
-    "check": "python3 -B -c \"import ast,pathlib; [ast.parse(p.read_text(), filename=str(p)) for root in ('scripts','test','.agents/skills') for p in pathlib.Path(root).rglob('*.py')]\"",
-    "prepare:play": "python3 -B scripts/prepare-play.py",
-    "test:version": "python3 -B -m unittest discover -s test -p test_play_version.py -v"
-  }
+  "private": true
 }

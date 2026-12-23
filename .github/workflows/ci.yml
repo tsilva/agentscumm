@@ -22,31 +22,23 @@ jobs:
       - name: Check out AgentSCUMM
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: agentscumm
           persist-credentials: false
-      - name: Check out the ScummBench gateway
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: tsilva/scummbench
-          ref: e0d10f4a42c523deb95508854235094f3763ece9
-          path: scummbench
-          persist-credentials: false
-      - name: Install AgentSCUMM dependencies
-        uses: tsilva/.github/.github/actions/setup-node-pnpm@c73183789a39ae9cb2543ae5c3059c8cbe64121a
-        with:
-          working-directory: agentscumm
-          cache-dependency-path: agentscumm/pnpm-lock.yaml
-      - name: Set up the gateway CLI and offline test journals
+      - name: Check player identity and Play Game references
         run: |
-          install -d "$RUNNER_TEMP/scummbench-bin" "$RUNNER_TEMP/scummbench-runs"
-          printf '#!/bin/bash\nPYTHONPATH=%q SCUMMBENCH_RUNS_DIR=%q exec python3 -c %q "$@"\n' \
-            "$GITHUB_WORKSPACE/scummbench/python" "$RUNNER_TEMP/scummbench-runs" \
-            'from scummbench.cli import main; main()' > "$RUNNER_TEMP/scummbench-bin/scummbench"
-          chmod +x "$RUNNER_TEMP/scummbench-bin/scummbench"
-          echo "$RUNNER_TEMP/scummbench-bin" >> "$GITHUB_PATH"
-      - name: Check syntax, audit the lockfile and run tests
-        working-directory: agentscumm
-        run: |
-          pnpm check
-          pnpm audit
-          pnpm test
+          python3 - <<'PYTHON'
+          import json, pathlib, re
+
+          player = json.loads(pathlib.Path('package.json').read_text())
+          assert player['name'] == 'agentscumm'
+          assert re.fullmatch(r'[a-zA-Z0-9._+-]{1,64}', player['version'])
+          skill = pathlib.Path('.agents/skills/agentscumm_play-game')
+          assert (skill / 'SKILL.md').read_text().startswith('---\nname: agentscumm_play-game\n')
+          assert (skill / 'agents/openai.yaml').is_file()
+          assert pathlib.Path('.claude/skills').resolve() == skill.parent.resolve()
+          for doc in [pathlib.Path('README.md'), pathlib.Path('AGENTS.md'), *skill.rglob('*.md')]:
+              for link in re.findall(r'\]\(([^)]+)\)', doc.read_text()):
+                  if not link.startswith(('https://', '#')):
+                      assert (doc.parent / link.split('#')[0]).is_file(), (doc, link)
+          PYTHON
+          git check-ignore -q .local/game/run/memory.md
+          test -z "$(git ls-files -- .local)"

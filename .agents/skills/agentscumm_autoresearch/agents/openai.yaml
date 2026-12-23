@@ -1,4 +1,0 @@
-interface:
-  display_name: "agentscumm: Autoresearch"
-  short_description: "Compare generic room strategies in isolated ScummBench runs"
-  default_prompt: "Use $agentscumm_autoresearch to compare up to three generic strategies without room-solving hints or hardcoded gameplay recipes, with dashboard evidence for every trial, then report and wait before another round."
