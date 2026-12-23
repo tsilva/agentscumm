@@ -68,12 +68,23 @@ the play scope.
 
 ## Solve the game
 
+Count calls from your own tool responses. Leave benchmark accounting to
+the evaluator. If asked for cost, report a total only if supplied in the
+session responses. Otherwise state that it was unavailable. Do not read
+backend run files.
+
 Use [feedback-based pruning](references/strategies/feedback-based-pruning.md)
 unless the user requests [interaction ranking](references/strategies/interaction-ranking.md)
 or [prerequisite testing](references/strategies/prerequisite-testing.md).
 Record the strategy and keep it on resume unless asked to change it.
 
-Pick one obstacle and the next observation that could change your plan.
+Focus on the next obstacle. Rank moves by the access or information
+they could unlock. On entering a room, notice routes, people and portable
+objects. Prefer a direct lead,
+a conversation or an unexplored route over speculative combinations.
+Pick up a clearly useful object while nearby. Defer optional descriptions
+and keep a short list of leads to revisit.
+
 Use the latest view, active verb, dialogue and inventory. Separate facts
 from guesses. On meaningful changes, append clues, inventory changes,
 useful targets, failed approaches and the next lead to `memory.md`.
@@ -85,9 +96,12 @@ without sending the same images or full logs back into context.
 After a context reset or revisit, retrieve only relevant notes and images.
 Verify targets again if the view, inventory page or controls changed.
 
-If two attempts yield the same refusal or no progress, check the last
-confirmed state, verb, timing and missing prerequisites. Test a different
-hypothesis or follow another lead. Retry only when evidence changes.
+Treat an explicit refusal as evidence on the first attempt. If a target
+needs something, look for the prerequisite elsewhere. A different verb
+or item needs a reason to work. For a silent result, check the active verb,
+timing and exact target once. If two attempts leave the same state, change
+the hypothesis or follow another lead. Reopen a branch on new evidence.
+A new clue may change dialogue options even when the room looks identical.
 When allowed, consult a walkthrough if useful and disclose the guidance.
 In unaided runs never consult walkthroughs or prior solutions.
 
@@ -117,17 +131,16 @@ and a fresh capture. A partial failure confirms only the completed prefix.
 
 ## Match observation to the scene
 
-Each model round trip reprocesses context. Prefer one `act` per decision.
-Use the automatic final view when it answers the question. If a brief
-response could change the next decision, capture it *during* the action.
-For example, if text appears after a second and control returns by four
-seconds, append `["w",1400],["s"],["w",2600]`. This yields the text and
-final view together. Adjust to the observed pace. Skip the extra image
-for ordinary travel, visible inventory changes or predictable results.
+Prefer one `act` per decision. For movement, inventory, verb selection
+and ordinary interactions, use just the automatic final view. Avoid
+checking each step. An intermediate capture is useful when a specific
+transient clue could change your plan. For speech, time a single capture
+to the likely reply, e.g. `["w",1400],["s"],["w",2600]` for a line that
+appears after a second and clears by four. Adjust to the observed pace.
 
-- **Exploring.** Act on clear targets. If a label matters, batch independent
-  hovers with a capture between them. Reuse known labels. Expand a
-  [room scan](references/room-scanning.md) only if the results justify it.
+- **Exploring.** Act on clear targets. If labels would change the plan, batch
+  two independent hovers with one capture between them. Reuse known
+  labels. Expand a [room scan](references/room-scanning.md) only when useful.
 - **Acting or walking.** Batch the known verb, target and travel time.
   Include time for the interaction to finish. Skip waits for instant
   feedback. If still moving, allow the remaining travel time. If idle
