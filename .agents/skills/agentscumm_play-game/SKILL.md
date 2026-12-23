@@ -75,9 +75,11 @@ Record the strategy and keep it on resume unless asked to change it.
 
 Pick one obstacle and the next observation that could change your plan.
 Use the latest view, active verb, dialogue and inventory. Separate facts
-from guesses. After a meaningful change, update `memory.md` with the new
-clue, inventory changes, useful targets, failed approaches and next lead.
-Link selected evidence under `screenshots/`. Keep the current goal,
+from guesses. On meaningful changes, append clues, inventory changes,
+useful targets, failed approaches and the next lead to `memory.md`.
+Link evidence under `screenshots/`. When practical, save notes alongside
+your next tool call. Check full results locally and send only relevant
+fields, images and errors into context. Keep the current goal,
 inventory and unresolved clues in a short summary. Reuse earlier results
 without sending the same images or full logs back into context.
 After a context reset or revisit, retrieve only relevant notes and images.
@@ -115,37 +117,40 @@ and a fresh capture. A partial failure confirms only the completed prefix.
 
 ## Match observation to the scene
 
-Learn the pace of movement, speech and transitions from recent turns.
-Aim for one decision per meaningful change. Keep waits short near timed
-choices, interruptible events or unknown controls. Only use long waits
-when past frames are available and no decision can expire.
+Each model round trip reprocesses context. Prefer one `act` per decision.
+Use the automatic final view when it answers the question. If a brief
+response could change the next decision, capture it *during* the action.
+For example, if text appears after a second and control returns by four
+seconds, append `["w",1400],["s"],["w",2600]`. This yields the text and
+final view together. Adjust to the observed pace. Skip the extra image
+for ordinary travel, visible inventory changes or predictable results.
 
-- **Exploring.** Act on clear targets. If the label would change your
-  choice, hover over one or two ambiguous targets. Use `["s"]` only between
-  independent hovers. Reuse known labels. Expand a [room scan](references/room-scanning.md)
-  only if the first results justify it.
-- **Acting or walking.** Batch the known verb, target and one estimated
-  movement wait. Skip waits for instant feedback. If still moving, allow
-  the remaining travel time. An unchanged idle view calls for checking
-  the target or route before waiting again.
-- **Dialogue.** Read the options and select one. When replies advance
-  automatically and choices wait for input, include the expected reply
-  time in the same call. With history, try 6–8 seconds for an exchange.
-  If speech continues, lengthen the next interval up to 10 seconds.
-  Shorten it for brief replies. If a menu returns before you read the
-  reply, recover the dialogue before choosing again.
-- **Cutscenes.** During uninterrupted playback with history, advance
-  8–10 seconds. If still playing and safe, batch two waits up to
-  20 seconds total. Review changes, then reassess when control returns.
-  Never send a speculative click to skip a scene.
+- **Exploring.** Act on clear targets. If a label matters, batch independent
+  hovers with a capture between them. Reuse known labels. Expand a
+  [room scan](references/room-scanning.md) only if the results justify it.
+- **Acting or walking.** Batch the known verb, target and travel time.
+  Include time for the interaction to finish. Skip waits for instant
+  feedback. If still moving, allow the remaining travel time. If idle
+  and unchanged, check the target or route before waiting again.
+- **Dialogue.** Read the options. When replies advance automatically and
+  the next choice waits for input, select and allow one exchange in the
+  same call. With history, try 6–8 seconds and capture the likely reply
+  partway through. Adjust up to 10 seconds for long answers. Read the
+  dialogue before choosing again.
+- **Cutscenes.** With history, advance uninterrupted scenes 8–10 seconds,
+  then up to two waits totaling 20 seconds if safe. Reassess on return
+  of control. Never send a speculative click to skip a scene.
+
+Keep waits short near timed choices, unknown controls and interruptible
+events. Only use long waits when history is available and no decision
+can expire. Without history, allow time to read speech in the batch.
 
 ## Review recent gameplay
 
-With both `observe` and session `history`, review only evidence missing
-from the final view. Otherwise keep waits short enough to read speech
-and capture transient clues within the batch. Avoid routine polling.
-If history adds a call but reveals no useful information, narrow the
-next read or rely on the final view.
+Use history only with both `observe` and session `history`. Before a read,
+identify a missed clue or line and what it could change. If the current
+view settles the question, act on it. Do not review routine movement,
+known refusals or successful actions just to confirm them.
 
 Use the trailing `act` timing in virtual milliseconds since the opening.
 The first gesture begins at `turn_start_ms`. Each `action_end_ms` entry
@@ -154,11 +159,11 @@ ends one gesture and starts the next. Times can repeat. Read within
 History reads leave the game parked. Only act on the current view.
 
 - Use `observe({at_ms: 4650})` for one missing moment, or `observe({})`
-  if the current view is unavailable. For dialogue, sample the likely
-  speech interval at 1 FPS, e.g.
+  if the current view is unavailable. For a missing line, try one frame near
+  the middle of the gap. For a longer exchange, sample at 1 FPS, e.g.
   `observe({from_ms: 4200, to_ms: 8200, fps: 1, format: "frames"})`.
   Use actual bounds. The end is exclusive. For a cutscene, start at
-  0.5 FPS around the transition. Start with 2–4 images, read in
+  0.5 FPS around the transition. Start with 2–3 images, read in
   `sample_ms` order and extend into unseen time if needed. Increase
   to 2–8 FPS only inside a gap with missing text or motion. Stop as
   soon as you have the evidence. Reuse results for notes.
