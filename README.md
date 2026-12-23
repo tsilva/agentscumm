@@ -40,3 +40,5 @@ Watch in **Live runs** at the printed dashboard URL. The game freezes between
 inputs. To pause, leave the session and dashboard running. Ask Codex to
 continue in the same thread. Notes and screenshots stay in
 `.local/<game-id>/<run-id>/`. Only a live game can resume.
+
+[Development log](DEVLOG.md)
