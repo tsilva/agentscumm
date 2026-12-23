@@ -12,19 +12,19 @@ Keep scrolling positions or camera angles as separate views of the same room. On
 
 Use the game's normal hover labels if it provides them. If label behavior is unknown, try one plausible target first to establish whether hovering reveals readable text and which normal verb/cursor mode applies. A blank or unreadable result does not prove there is no object. Some games require another ordinary interaction to identify objects; do not keep scanning for labels the game does not expose.
 
-For independent candidates in a stable view, submit one `act` containing repeated `move → wait → screenshot` groups. The wait gives the game a chance to update its label before capture. Start with a short delay, such as 200 ms, and adjust from observed results. Include a screenshot step after each candidate.
+For independent candidates use a hover and capture for each. The final hover returns its own image. Add a wait only for slower feedback.
 
 Example for two candidates. Use the active session and pick the coordinates from a fresh screenshot.
 
 ```json
-{"actions":[["m",120,80],["w",200],["s"],["m",200,110],["w",200],["s"]]}
+{"actions":[["mm",120,80],["s"],["mm",200,110]]}
 ```
 
-Respect the current schema limits: presently 32 steps, eight explicit screenshots, and a 20-second wait budget. Use a small useful batch, not the maximum by default. Keep clicks and keys that might alter the scene outside a hover survey. Avoid edge positions that trigger scrolling unless that is the intended next operation. A batch cannot adapt to its intermediate images; end it before an action whose result determines the next target.
+Respect the current schema limits: presently 32 steps, eight explicit screenshots, and a 20-second scheduled time budget. Use a small useful batch, not the maximum by default. Keep clicks and keys that might alter the scene outside a hover survey. Avoid edge positions that trigger scrolling unless that is the intended next operation. A batch cannot adapt to its intermediate images; end it before an action whose result determines the next target.
 
 ## Interpret the returned captures
 
-Match each image or `unchanged` marker in order to the corresponding `["s"]`. In this example the first capture follows the hover at (120, 80) and the second follows (200, 110).
+Match each image or `unchanged` marker in order to the explicit captures and final view. In this example the first capture follows the hover at (120, 80) and the second follows (200, 110).
 
 Read the exact visible label and associate it with that group's pointer coordinates. Distinguish confirmed labels from visual guesses; a label identifies a target, not its correct verb, item, prerequisite or puzzle solution. Check that text has updated rather than carrying over from the previous hover. Repeated points yielding the same object label may be the same hotspot, not separate objects. If a label is absent or unclear, try a targeted adjustment or longer dwell only when useful; do not invent a name or enumerate every pixel.
 

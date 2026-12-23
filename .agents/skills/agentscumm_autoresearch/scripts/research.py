@@ -15,7 +15,7 @@ GAME = "flight-of-the-amazon-queen"
 CONDITION = {"all": [{"variable": "engine_id", "equals": "queen"},
                      {"variable": "room_id", "equals": 71},
                      {"variable": "room_ready", "equals": True}]}
-TYPES = {"mouse", "keyboard", "wait", "screenshot"}
+TYPES = {"mouse", "keyboard", "click", "move", "drag", "key", "wait", "screenshot"}
 TERMINAL = {"finished", "timeout", "blocked", "infrastructure_failure"}
 
 

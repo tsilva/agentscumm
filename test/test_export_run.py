@@ -91,6 +91,12 @@ class ExportTests(unittest.TestCase):
     def export(self, **kwargs):
         return EXPORT.export_run(self.rollout, "synthetic-game", repo=self.repo, **kwargs)
 
+    def test_gesture_tuples_count_once_and_exclude_generated_events(self):
+        self.assertEqual(EXPORT.action_types([
+            ["mm", 5, 6], ["mc", 2, 3, "double"], ["md", 2, 4, 8, 9],
+            ["kp", ["Shift", "ArrowUp"], 400], ["kt", "input"], ["w", 5], ["s"]]),
+            ["move", "click", "drag", "key", "keyboard", "wait", "screenshot"])
+
     def test_scummbench_tuples_follow_implicit_session_and_exclude_preflight(self):
         rows = fixture()
         work = self.repo / ".local/synthetic-game/compact"

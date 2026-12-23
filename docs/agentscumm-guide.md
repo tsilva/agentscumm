@@ -25,7 +25,7 @@ Commit all AgentSCUMM changes before starting or resuming play. The skill record
 
 Before gameplay, the skill synchronizes the current branch and verifies that the MCP loaded the clean ScummWEB backbone revision, recorded separately from the AgentSCUMM baseline. Codex connects through its built-in MCP client to ScummBench's gateway. Require `status.scummbench.mediated: true` before gameplay. Reload a stale connection in Codex and verify the server revision before playing. See [usage and controls](usage.md#play-game-skill).
 
-Use the [four action tuples](usage.md#game-controls) to play and request images.
+Use the [seven gestures and observations](usage.md#game-controls) to play and request images.
 
 Open the URL printed by `scummbench dashboard` and select the game under **Live runs**. Codex plays toward the ending. You can request a milestone, pause, or resume a live run. Closing the tab leaves the game running. Keep the dashboard process and MCP connection alive during play. Closing the session discards the in-memory game.
 

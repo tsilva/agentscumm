@@ -32,29 +32,25 @@ Use `session(operation="close")` to end a session.
 
 ## Game controls
 
-`act` takes one field, `actions`. Each tuple sets mouse or keyboard state,
-waits, or captures an image. States persist across calls. Coordinates start
-at the top left of the current screenshot. Set the complete button mask
-after moving with the previous buttons held. Add left 1, right 2 and middle 4.
-Omit the mask for zero. Omit coordinates to stay in place.
+Use `act(actions=[...])` with 1 to 32 ordered gestures and zero-based screenshot coordinates. Check `inputVersion: 2` before sending input. Every gesture releases all buttons and keys. The clock freezes between calls.
 
-| Intent | Actions |
+| Tuple | Effect |
 | --- | --- |
-| Hover and inspect | `[["m",120,80],["w",200],["s"]]` |
-| Left click, inspect twice | `[["m",158,186,1],["m"],["w",400],["s"],["w",900],["s"]]` |
-| Drag and release | `[["m",30,40,1],["m",80,90]]` |
-| Press and release Enter | `[["k","Enter"],["k"]]` |
-| Inspect without advancing headless time | `[["s"]]` |
+| `["mm",x,y]` | Hover and allow time for feedback |
+| `["mc",x,y,mode?]` | Click with left (default), right, middle, double, long or menu |
+| `["md",x1,y1,x2,y2,button?]` | Drag from the first point to the second with left (default), right or middle |
+| `["kp",key,ms?]` | Tap or hold one key or an array of up to eight simultaneous keys |
+| `["kt",text]` | Type up to 256 printable ASCII characters, tabs or newlines. A newline presses Enter |
+| `["w",ms]` | Advance game time by up to 10000 ms |
+| `["s"]` | Observe without advancing time |
 
-Use 1 to 32 tuples and up to eight screenshots per call. Each wait is at most
-10000 ms, totaling at most 20000 ms per call. The game freezes between
-calls and advances during input delivery and waits. Each capture returns an image
-or the marker `unchanged` in order. A single screenshot always returns an
-image. No capture yields an empty success. After uncertain delivery check
-session status and capture again before deciding how to continue.
+Use named keys such as `Enter`, `Escape`, `Insert` and `NumpadAdd`. Prefix a name from the session's static `controls` list with `@` to use its game binding. For example, where advertised, `["kp",["@run","@forward"],500]` holds both for half a second. For a hold menu (`menu: true`), use `["mc",x,y,"menu"]`, inspect the image, then click the desired icon or press Escape to cancel. The engine handles the native button, timing and release. If status shows `menuOpen: true`, inspect the preview with `["s"]`, choose an icon or press Escape.
 
-A headless run can continue only while its connection is live. Closing records
-a replay trace. The trace is diagnostic evidence, with no verified score.
+Every batch returns the final view and any earlier explicit captures in order. A trailing `["s"]` is the final capture. Identical frames can return `unchanged`. A lone `["s"]` always returns an image. Allow up to eight explicit captures and 20000 ms of scheduled time including gesture overhead. Group predictable steps only. Stop before a choice that depends on an image.
+
+After a lost reply, check the original session and use `session(operation="recover")` before another action to retrieve the last result. Verify the current scene with a lone screenshot. Never automatically repeat uncertain input. An error with a completed prefix confirms only that many gestures.
+
+The dashboard can reattach a live game with `session(operation="resume", run_id=scope, previous_session_id=sessionId)`. An explicit close ends the game. Closing records a replay trace for diagnostics.
 
 ### Automatic session costs
 
@@ -118,8 +114,8 @@ At the opening and after each input or wait, the evaluator reads queued
 transitions. Missing required samples, queue overflow or invalid telemetry
 block verification. No screenshot matching substitutes for native evidence.
 
-A match stops delivery before the next tuple. The player sees only
-`{"phase":"ended"}` and any requested frames already captured. Close the
+A match stops delivery before the next tuple. The player sees
+`{"phase":"ended"}`, any earlier requested captures and the terminal view. Close the
 session and verify the private receipt, source revision, session ID, action
 count and terminal image. The PNG shows the boundary after detection.
 Closing early or exiting cleanly cannot establish success.

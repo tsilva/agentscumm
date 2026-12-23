@@ -180,7 +180,8 @@ def private_records(path):
 
 def action_types(actions):
     # Preserve the submitted sequence, including rejected inputs and older object steps.
-    names = {"m": "mouse", "k": "keyboard", "w": "wait", "s": "screenshot"}
+    names = {"m": "mouse", "k": "keyboard", "w": "wait", "s": "screenshot",
+             "mc": "click", "mm": "move", "md": "drag", "kp": "key", "kt": "keyboard"}
     if not isinstance(actions, list):
         return []
     result = []

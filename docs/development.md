@@ -17,7 +17,7 @@ These tests need no browser, desktop, game assets or model requests.
 
 AgentSCUMM owns skills, memory and run evidence. ScummBench implements the
 MCP and dashboard. Run `pnpm check` and `pnpm test` there for protocol tests.
-ScummWEB owns stateful input, screenshots, the engine and native telemetry.
+ScummWEB owns gesture timing and release, screenshots, the engine and native telemetry.
 Use `pnpm check:backbone` and `pnpm test:backbone` there. See the
 [backbone guide](https://github.com/tsilva/scummweb/blob/main/docs/agent-backbone.md)
 for additional integration checks.

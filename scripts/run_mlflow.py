@@ -17,7 +17,7 @@ TOKEN_METRICS = (
     "reasoning_output_tokens", "cache_write_input_tokens", "uncached_input_plus_output_tokens", "request_count",
 )
 ACTION_TYPES = frozenset(("click", "move", "key", "wait", "pause", "resume", "wait_ticks",
-                          "save", "load", "screenshot", "drag"))
+                          "save", "load", "screenshot", "drag", "keyboard", "mouse"))
 
 
 class TrackingError(ValueError):

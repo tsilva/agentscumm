@@ -40,8 +40,8 @@ tools and immutable prompt assets in `initial-context.json` and initialize
 Start `flight-of-the-amazon-queen` with `session(operation="start", game="flight-of-the-amazon-queen")`,
 verify the ready response, and record the ScummBench
 run ID and `viewerOpen: false`. Use the initial image, then `act(actions=[...])`
-with the same mouse, keyboard, wait and screenshot tuples as Play Game.
-Release held inputs explicitly and use the returned images in capture order.
+with the same seven gestures as Play Game.
+Require `inputVersion: 2`. Gestures release automatically. Read intermediate captures and the automatic final image in order.
 Follow your strategy
 within the common permissions/assistance policy. Ground dependent actions in
 actual screenshots; a prediction is not an observation. Preserve failed actions

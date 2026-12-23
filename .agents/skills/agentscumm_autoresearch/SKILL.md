@@ -8,7 +8,7 @@ description: Run one research round with up to three parallel agents testing gen
 Run **one round**, with up to three fresh subagents in parallel. This first version
 is fixed to Flight of the Amazon Queen's opening hotel and laundry endpoint.
 Stop each trial with the launcher's evaluator, then compare verified successes by
-**total submitted primitive actions**, not `act` calls. Finish with a report and
+**total submitted gesture tuples** (including waits and explicit captures, excluding generated events and automatic frames), not `act` calls. Finish with a report and
 wait for explicit user confirmation before another round. Creating or editing
 this skill does not launch a round.
 

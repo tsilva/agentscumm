@@ -17,7 +17,7 @@ Resolve the AgentSCUMM repository from this skill's real path for run storage. R
 
 ### Select the local engine
 
-Require `status.runtime` to equal `headless`. Confirm the local edition in `list_games` and record it with the driver revision. Resolve the actual gateway installation and `status.scummbench.backbone_directory`. Prefer a separate clean ScummWEB installation pinned to a full commit. Preserve unused development checkouts and other sessions. See [local runtime and source pins](references/production-runtime.md).
+Require `status.runtime` to equal `headless` and `status.inputVersion` to equal 2. Confirm the local edition in `list_games` and record it with the driver revision. Resolve the actual gateway installation and `status.scummbench.backbone_directory`. Prefer a separate clean ScummWEB installation pinned to a full commit. Preserve unused development checkouts and other sessions. See [local runtime and source pins](references/production-runtime.md).
 
 Require clean, committed AgentSCUMM and the actual executing ScummBench and ScummWEB installations before every start or resume. Check these selected sources with `git status --porcelain=v1 --untracked-files=all` and record full `HEAD` commits. ScummBench's live website is a results explorer, not a hosted MCP gateway; retain its local clean-commit gate. Commit only with explicit authorization for that repository. Recheck selected sources after any commit or restart.
 
@@ -73,25 +73,34 @@ Verify the replacement's mediation, clean startup revisions against the selected
 After verifying the MCP revision, run this disposable preflight only when starting a new playthrough. For a live session, skip to [Resume an existing run](#resume-an-existing-run). Use the requested edition and a fresh disposable scope. Use the verified play connection if idle. If it owns another game or has a private evaluator configured, use a separate ordinary Codex MCP connection with the same verified ScummWEB revision and local edition. Leave the other session intact.
 
 1. Verify the three tools `list_games`, `session` and `act`. Confirm the requested slug is launchable. Start it with `session(operation="start", game=SLUG, run_id=preflight_scope)`. Check the returned scope, mediation, agent identity, source revisions, ready image and dimensions. Report an unexpected native viewer without disturbing other sessions.
-2. Test a harmless pointer move and screenshot in the disposable game. If the result is `unchanged`, request a single screenshot.
+2. Require `inputVersion: 2`. Test a harmless `mm` hover and its automatic screenshot in the disposable game. If the result is `unchanged`, request a single screenshot.
 3. Close only the disposable session with `session(operation="close")`. Record the results and evidence. Stop and report any failed required check. After a pass start a new session with the distinct `play_scope` UUID as `run_id` and the requested game and opening. Check the fresh session ID, scope, player identity and opening scene before input.
 
 ### Resume an existing run
 
-Skip disposable checks. Verify that the live session owns the original run and inspect a fresh screenshot. If the connection was lost, report the interruption. Never restart it as a continuation. Verify the scene and inventory against memory and record the actual session and run IDs.
+Skip disposable checks. Verify that the live session owns the original run and inspect a fresh screenshot. If HTTP disconnected, use dashboard `session(operation="resume",run_id=play_scope,previous_session_id=sessionId)` on an idle connection. Verify ownership, mediation and provenance again before input. If recovery fails, report the interruption. Never restart it as a continuation. Verify the scene and inventory against memory and record the actual session and run IDs.
 
 ## Play toward completion
 
-Use `act(actions=[...])` with 1 to 32 ordered tuples. No IDs are needed. Input state persists across calls.
+Use `act(actions=[...])` with 1 to 32 ordered gestures and zero-based screenshot coordinates. Check `inputVersion: 2` before sending input. Every gesture releases all buttons and keys. The clock freezes between calls.
 
-- `["m",x,y,mask]` moves to screenshot coordinates with the previous buttons held, then sets the new buttons. Omit coordinates to stay in place. Omit the mask to release. Add left 1, right 2 and middle 4 for combinations.
-- `["k",...keys]` sets the entire held keyboard state. Use letter and digit strings or named keys such as `Enter`, `Space`, `Escape`, `Shift` and `ArrowLeft`. Release with `["k"]`.
-- `["w",ms]` advances game time. Use up to 10000 ms per wait and 20000 per batch. The engine freezes during deliberation.
-- `["s"]` captures the current screen in sequence. Ask for up to eight. Only those images or ordered `unchanged` markers return. A lone screenshot always returns a fresh image. Inputs alone return no images.
+| Tuple | Effect |
+| --- | --- |
+| `["mm",x,y]` | Hover and allow time for feedback |
+| `["mc",x,y,mode?]` | Click with left (default), right, middle, double, long or menu |
+| `["md",x1,y1,x2,y2,button?]` | Drag from the first point to the second with left (default), right or middle |
+| `["kp",key,ms?]` | Tap or hold one key or an array of up to eight simultaneous keys |
+| `["kt",text]` | Type up to 256 printable ASCII characters, tabs or newlines. A newline presses Enter |
+| `["w",ms]` | Advance game time by up to 10000 ms |
+| `["s"]` | Observe without advancing time |
 
-For a left click, release, brief wait and inspection use `act(actions=[["m",158,186,1],["m"],["w",400],["s"]])`. For a drag, press at the origin and move to the destination with a zero mask. For a key tap, set the key then release. Keep inputs held only when intended. Batch predictable steps and capture transient dialogue along the way. End a batch whenever the next choice needs visual feedback. Use the [room scan](references/room-scanning.md) for ambiguous targets.
+Use named keys such as `Enter`, `Escape`, `Insert` and `NumpadAdd`. Prefix a name from the session's static `controls` list with `@` to use its game binding. For example, where advertised, `["kp",["@run","@forward"],500]` holds both for half a second. For a hold menu (`menu: true`), use `["mc",x,y,"menu"]`, inspect the image, then click the desired icon or press Escape to cancel. The engine handles the native button, timing and release. If status shows `menuOpen: true`, inspect the preview with `["s"]`, choose an icon or press Escape.
 
-After a failed or uncertain call, check status and capture with `act(actions=[["s"]])`. Never replay uncertain input automatically. Release outstanding controls when safe. Save useful images and record meaningful discoveries, failures, uncertainties and current intent in `memory.md`. Record evidence limitations if a frame was missed or cannot be saved.
+Every batch returns the final view and any earlier explicit captures in order. A trailing `["s"]` is the final capture. Identical frames can return `unchanged`. A lone `["s"]` always returns an image. Allow up to eight explicit captures and 20000 ms of scheduled time including gesture overhead. Group predictable steps only. Stop before a choice that depends on an image.
+
+After a lost reply, check the original session and use `session(operation="recover")` before another action to retrieve the last result. Verify the current scene with a lone screenshot. Never automatically repeat uncertain input. An error with a completed prefix confirms only that many gestures.
+
+Use the [room scan](references/room-scanning.md) for ambiguous targets. Save useful images and record meaningful discoveries, failures, uncertainties and current intent in `memory.md`. Record evidence limitations if a frame was missed or cannot be saved.
 
 ### Pausing
 

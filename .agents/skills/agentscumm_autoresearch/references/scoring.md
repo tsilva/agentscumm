@@ -9,8 +9,9 @@ The primary score is **submitted primitive steps in unique accepted requests**,
 from server `action-start.inputs` arrays. Count waits, screenshots, and trailing
 steps even when success interrupts a batch. Cached replay creates no new accepted
 request and is not charged again. Rejected calls and retries remain diagnostic
-client calls. Each tuple counts once. Press and release count separately, even
-when they form one click. Compare only trials using the same action schema.
+client calls. Each v2 gesture counts once. Engine-generated motion, key or
+button transitions and automatic images add no steps. Compare only trials
+using the same action schema.
 
 Use per-session server JSONL, not just the client response log: shutdown can
 interrupt the last reply. Check receipt session against the launch event. Reject
