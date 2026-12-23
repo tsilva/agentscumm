@@ -1,6 +1,6 @@
 ---
 name: agentscumm_play-game
-description: Play, finish or resume a named adventure game through ScummBench MCP. Solve puzzles from screenshots, inventory and persistent notes.
+description: Play, finish or resume a named adventure game through ScummBench MCP. Solve puzzles using screenshots, recent gameplay, inventory and persistent notes.
 ---
 
 # Play Game
@@ -108,13 +108,42 @@ and limits. Stop a batch at any choice that needs visual feedback.
 | `["w",ms]` | Advance virtual time for movement or dialogue |
 | `["s"]` | Observe without advancing time |
 
-Read captures in order, including the final view. A trailing capture is the
+Read images and `unchanged` markers in order. A trailing capture is the
 final view. A lone capture always returns an image. If `menuOpen` is true,
 inspect the preview and click the desired icon or press Escape.
 
 Never replay uncertain input. After a lost reply, check the original session
 and call `session(operation="recover")` before more actions. Inspect the result
 and a fresh capture. A partial failure confirms only the completed prefix.
+
+## Review recent gameplay
+
+Check for both the built-in `observe` tool and `history` in the session
+response. Without both, use ordinary `act` captures and short waits.
+With history, read the trailing JSON after the captures. The first gesture
+starts at `turn_start_ms`. Each `action_end_ms` entry ends one gesture and
+starts the next. These are actual virtual times since the opening image.
+Screenshots can share a timestamp. Check status for fresh bounds if needed.
+
+Use the final image for current choices. When a line vanished or a transition
+was unclear, inspect the interval around that action before sending more
+input. Reading history leaves the live game parked. Only act on targets
+confirmed in the current view. A wait advances time and can evict old frames.
+
+- For text, start with a short PNG sequence such as
+  `observe({from_ms: 4200, to_ms: 7200, fps: 2, format: "frames"})`.
+  Substitute actual times within `earliest_ms` and `now_ms`. The end is
+  exclusive. Match each image to its `sample_ms` and record readable lines
+  in order. Narrow the interval and increase to at most 8 FPS for brief text.
+  Use `observe({at_ms: 4650})` for one frame or `observe({})` for the live view.
+- For motion, request the same range with `format: "video"` when the client
+  and model can inspect an embedded MP4. Confirm you can see the action.
+  A resource URI, base64 string, timestamps or a tool success alone cannot
+  establish what happened. If the clip is inaccessible, use PNGs for that
+  interval and record the limitation. Never print the media blob.
+- Keep requests small. Omit `to_ms` to read through the current time. Split
+  large windows or lower FPS on a size error. History holds up to a minute
+  and may be shorter. Never replay a gesture to recover missing media.
 
 ## Finish or pause
 

@@ -14,7 +14,9 @@
 
 Codex plays a game through ScummBench, reads the screenshots and keeps notes
 on clues, inventory and puzzles. You can ask it to solve a single puzzle or
-play through to the ending.
+play through to the ending. With a compatible ScummBench gateway, Codex
+can revisit missed dialogue in recent frames without advancing the game.
+Clients that accept video can also request short clips.
 
 ## Play
 
