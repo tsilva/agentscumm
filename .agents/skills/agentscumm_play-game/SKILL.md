@@ -78,30 +78,43 @@ unless the user requests [interaction ranking](references/strategies/interaction
 or [prerequisite testing](references/strategies/prerequisite-testing.md).
 Record the strategy and keep it on resume unless asked to change it.
 
-Focus on the next obstacle. Rank moves by the access or information
-they could unlock. On entering a room, notice routes, people and portable
-objects. Prefer a direct lead,
-a conversation or an unexplored route over speculative combinations.
-Pick up a clearly useful object while nearby. Defer optional descriptions
-and keep a short list of leads to revisit.
+Work backward from the immediate obstacle. Name the missing condition
+in a few words, then choose an action whose result would change the plan.
+Make that choice as part of the next action, without a planning call.
+
+- In a new scene, identify a few distinct things you could change. Look
+  beyond the most conspicuous obstacle. Try a plausible pickup, control
+  or route before describing scenery. If uncertain, compare two targets
+  in one hover survey. Learn the controls by doing useful work.
+- Follow the consequence of a change immediately. Check what became
+  accessible, what an item can do or which earlier condition it fits.
+  When an action reveals another object in the same place, examine the
+  new target before moving on.
+- If a prerequisite is missing, seek its source. Favor a new area or a
+  relevant conversation over testing unrelated items. Ask about the
+  obstacle first. A new fact may unlock a new response on the same topic.
+- Before backtracking for a side puzzle, check whether solving it would
+  advance the current goal. If the link is weak, try an unexplored route
+  or a new conversation first. Keep the side puzzle in your notes.
 
 Use the latest view, active verb, dialogue and inventory. Separate facts
 from guesses. On meaningful changes, append clues, inventory changes,
 useful targets, failed approaches and the next lead to `memory.md`.
-Link evidence under `screenshots/`. When practical, save notes alongside
-your next tool call. Check full results locally and send only relevant
-fields, images and errors into context. Keep the current goal,
-inventory and unresolved clues in a short summary. Reuse earlier results
+Link evidence under `screenshots/`. Use direct file writes for notes
+and images. Avoid shell here-documents in restricted environments.
+When practical, save notes alongside the next tool call. Check full results
+locally and send only relevant fields, images and errors into context.
+Keep a short summary of goals, inventory and open clues. Reuse results
 without sending the same images or full logs back into context.
 After a context reset or revisit, retrieve only relevant notes and images.
 Verify targets again if the view, inventory page or controls changed.
 
-Treat an explicit refusal as evidence on the first attempt. If a target
-needs something, look for the prerequisite elsewhere. A different verb
-or item needs a reason to work. For a silent result, check the active verb,
-timing and exact target once. If two attempts leave the same state, change
-the hypothesis or follow another lead. Reopen a branch on new evidence.
-A new clue may change dialogue options even when the room looks identical.
+Apply refusals to the whole idea. Changing the verb, coordinates or item
+without new evidence still counts as the same attempt. If input may have
+been ignored, check the active verb, timing and target once. After two
+attempts without a new clue or state change, leave that obstacle. Test
+a different lead and return only when you can say what changed.
+
 When allowed, consult a walkthrough if useful and disclose the guidance.
 In unaided runs never consult walkthroughs or prior solutions.
 
